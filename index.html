@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="app-ver" content="2026-11-10b">
+<meta name="app-ver" content="2026-11-15a">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3a2a78">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -189,8 +189,8 @@ const FIREBASE_VER = '10.12.2';
 // ข้อมูลของแอปนี้ (เขียนได้)
 const COL = { tasks: 'today_tasks', rules: 'today_rules', occ: 'today_occ', pa: 'today_pa' };
 // ข้อมูลจากแอปอื่นในบัญชีเดียวกัน (อ่านอย่างเดียว)
-const EXT = { students: 'students', sessions: 'sessions', invoices: 'invoices', splitServices: 'split_services', splitPayments: 'split_payments', splitPeople: 'split_people' };
-const TUTOR_URL = 'https://spk1234-aff.github.io/tutor/', SPLIT_URL = 'https://spk1234-aff.github.io/split/';
+const EXT = { students: 'students', sessions: 'sessions', invoices: 'invoices', splitServices: 'split_services', splitPayments: 'split_payments', splitPeople: 'split_people', plookMonths: 'plook_months' };
+const TUTOR_URL = 'https://spk1234-aff.github.io/tutor/', SPLIT_URL = 'https://spk1234-aff.github.io/split/', PLOOK_URL = 'https://spk1234-aff.github.io/port-ert/';
 const DEFAULT_SETTINGS = {
   cats: [
     { id: 'teach', name: 'สอน', color: '#2f5bd3' },
@@ -205,7 +205,7 @@ const DEFAULT_SETTINGS = {
   ],
   lunchAfter: 4,
   ttName: '',
-  showTutor: true, showSplit: true,
+  showTutor: true, showSplit: true, showPlook: true,
 };
 const TH_DAY_FULL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
 const TH_DAY = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
@@ -261,6 +261,7 @@ const ruleActive = (r, d) => (r.startDate || '0000') <= d && (!r.endDate || d <=
 const occKey = (rid, d) => `${rid}_${d}`;
 function ruleTitle(r) { return r.source === 'tt' ? `${r.title}${r.room ? ' · ห้อง ' + r.room : ''}` : r.title; }
 // รวมงานของวันหนึ่ง: งานครั้งเดียว + งานซ้ำ/ตารางสอน
+function importData(d) { for (const col of ['tasks', 'rules', 'occ']) Object.values(d[col] || {}).forEach(o => put(col, o, true)); if (d.settings) putSettings(d.settings); }
 function itemsOn(d) {
   const out = [];
   Object.values(db.tasks).forEach(t => { if (t.date === d) out.push({ kind: 'task', id: t.id, t, title: t.title, time: t.time || null, end: t.end || null, cat: t.cat, important: t.important, done: !!t.done, subs: t.subs || [] }); });
@@ -303,6 +304,13 @@ function externalItems() {
       const unpaid = (s.members || []).filter(pid => E.splitPeople[pid] && !E.splitPayments[`${ym}_${s.id}_${pid}`]);
       if (unpaid.length) out.push({ ic: '💸', t: `หาร ${s.name}: ยังไม่จ่าย ${unpaid.length} คน`, sub: unpaid.map(p => E.splitPeople[p].name).join(', '), url: SPLIT_URL });
     });
+  }
+  if (S.showPlook !== false && E.plookMonths && Object.keys(E.plookMonths).length) {
+    // ปลูกเงิน: เตือนรดน้ำ (เดือนก่อนที่ยังไม่ได้รด หรือเดือนนี้ตั้งแต่วันที่ 25)
+    const t = todayISO(), ym = t.slice(0, 7), [yy, mm] = ym.split('-').map(Number), prev = mm === 1 ? `${yy - 1}-12` : `${yy}-${String(mm - 1).padStart(2, '0')}`;
+    const done = m => E.plookMonths[m]?.done;
+    const m = (prev >= '2026-11' && !done(prev)) ? prev : (+t.slice(8) >= 25 && !done(ym) ? ym : null);
+    if (m) out.push({ ic: '💧', t: `รดน้ำปลูกเงิน เดือน${TH_MONTH_FULL[+m.slice(5) - 1]}`, sub: 'บันทึกเงินเข้า ลงทุน ใช้หนี้ ค่าใช้จ่าย (ประมาณ 2 นาที)', url: PLOOK_URL });
   }
   return out;
 }
@@ -845,11 +853,12 @@ function showSettings() {
     <h2 style="margin:8px 0 0">แสดงงานจากแอปอื่นในหน้า "วันนี้"</h2>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="xTutor" ${S.showTutor ? 'checked' : ''}> สอนพิเศษ (ครบรอบ / รอโอน)</label>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="xSplit" ${S.showSplit ? 'checked' : ''}> หาร (ใครยังไม่จ่ายเดือนนี้)</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="xPlook" ${S.showPlook !== false ? 'checked' : ''}> ปลูกเงิน (เตือนรดน้ำ)</label>
     <button class="btn primary" id="xSave">บันทึกการตั้งค่า</button>
     <h2 style="margin:8px 0 0">ตัวเลขบนไอคอนแอป</h2><div id="badgeBox"></div>
     <h2 style="margin:8px 0 0">ซิงก์ข้ามเครื่อง</h2><div id="cloudBox"></div>
     <h2 style="margin:8px 0 0">สำรองข้อมูล</h2>
-    <div class="row"><button class="btn" id="xExport">ส่งออกไฟล์สำรอง (.json)</button><label class="btn">นำเข้าไฟล์สำรอง<input type="file" id="xImport" accept=".json,application/json" hidden></label></div>`);
+    <div class="row"><button class="btn" id="xExport">ส่งออกไฟล์สำรอง (.json)</button><label class="btn">นำเข้าไฟล์สำรอง<input type="file" id="xImport" accept=".json,application/json" hidden></label><button class="btn" id="xRestore">กู้คืนจาก Google Drive</button></div>`);
   const COLORS = ['#2f5bd3', '#0e8a9a', '#1a8a5a', '#e0700f', '#8b46d6', '#d23f6b', '#b8860b', '#4b5563'];
   const drawCats = () => {
     $('#xCats').innerHTML = cats.map((c, i) => `<label><select data-cc="${i}" style="width:54px;height:34px;border-radius:8px;border:1.5px solid var(--line);background:${c.color};color:#fff">${COLORS.map(x => `<option value="${x}" ${x === c.color ? 'selected' : ''} style="background:${x}">■</option>`).join('')}</select><input type="text" data-cn="${i}" value="${esc(c.name)}"><button class="btn sm ghost" data-cx="${i}" aria-label="ลบหมวด">✕</button></label>`).join('');
@@ -862,14 +871,15 @@ function showSettings() {
   $('#xClose').onclick = closeSheet;
   $('#xSave').onclick = () => {
     const periods = S.periods.map((p, i) => ({ n: p.n, s: sh.querySelector(`[data-ps="${i}"]`).value || p.s, e: sh.querySelector(`[data-pe="${i}"]`).value || p.e }));
-    putSettings({ cats: cats.filter(c => c.name.trim()), periods, lunchAfter: +$('#xLunch').value || 0, ttName: $('#xTT').value.trim(), showTutor: $('#xTutor').checked, showSplit: $('#xSplit').checked });
+    putSettings({ cats: cats.filter(c => c.name.trim()), periods, lunchAfter: +$('#xLunch').value || 0, ttName: $('#xTT').value.trim(), showTutor: $('#xTutor').checked, showSplit: $('#xSplit').checked, showPlook: $('#xPlook').checked });
     toast('บันทึกการตั้งค่าแล้ว');
   };
   $('#xExport').onclick = () => { const { ext, ...mine } = db; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(mine, null, 1)], { type: 'application/json' })); a.download = `วันนี้-สำรอง-${todayISO()}.json`; a.click(); };
+  $('#xRestore').onclick = () => showDriveRestore('วันนี้', importData, 'เลือกวันที่จะกู้คืน ข้อมูลของวันนั้นจะเขียนทับรายการเดิม ส่วนรายการที่เพิ่มหลังวันนั้นยังอยู่');
   $('#xImport').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { const d = JSON.parse(await f.text()); if (!d.tasks || !confirm('นำเข้าข้อมูลจากไฟล์นี้?')) return;
-      for (const col of ['tasks', 'rules', 'occ']) Object.values(d[col] || {}).forEach(o => put(col, o, true)); if (d.settings) putSettings(d.settings); toast('นำเข้าแล้ว');
+    try { const d0 = JSON.parse(await f.text()), d = d0.data || d0; if (!d.tasks || !confirm('นำเข้าข้อมูลจากไฟล์นี้?')) return;
+      importData(d); toast('นำเข้าแล้ว');
     } catch (err) { alert('ไฟล์ไม่ถูกต้อง'); }
   };
   renderCloudBox(); renderBadgeBox();
@@ -954,6 +964,57 @@ function driveImg(id) {
   }
   return null;
 }
+/* ====================== เชื่อมทุกแอป: สำรองให้ครบทุกแอป + กู้คืนจาก Drive ======================
+   ทุกแอปใช้บัญชีเดียวกัน เปิดแอปไหนก็สำรองข้อมูลของแอปที่เหลือให้ด้วย (วันละครั้ง) */
+const SUITE = {
+  'สอนพิเศษ': { cols: { students: 'students', sessions: 'sessions', invoices: 'invoices' }, set: 'settings' },
+  'หาร': { cols: { people: 'split_people', services: 'split_services', payments: 'split_payments' }, set: 'split_settings' },
+  'วันนี้': { cols: { tasks: 'today_tasks', rules: 'today_rules', occ: 'today_occ', pa: 'today_pa' }, set: 'today_settings' },
+  'ปลูกเงิน': { cols: { months: 'plook_months' }, set: 'plook_settings', setKey: 'set' },
+};
+async function suiteRead(app) {
+  const d = SUITE[app], out = {}; let n = 0;
+  for (const [k, col] of Object.entries(d.cols)) { const o = {}; (await cloud.fs.getDocs(cloud.fs.collection(cloud.fsdb, 'users', cloud.uid, col))).forEach(x => { o[x.id] = x.data(); n++; }); out[k] = o; }
+  const s = await cloud.fs.getDoc(cloud.fs.doc(cloud.fsdb, 'users', cloud.uid, 'meta', d.set)); out[d.setKey || 'settings'] = s.exists() ? s.data() : {};
+  return { data: out, n };
+}
+async function backupOthers() {
+  if (!cloud) return;
+  const today = todayISO(), ref = cloud.fs.doc(cloud.fsdb, 'users', cloud.uid, 'meta', 'drive_backups');
+  try {
+    const s = await cloud.fs.getDoc(ref), done = s.exists() ? s.data() : {};
+    if (Object.keys(SUITE).every(a => done[a] === today) || !(await loadDriveCfg())?.url) return;
+    for (const app of Object.keys(SUITE)) {
+      if (done[app] === today) continue;
+      const { data, n } = await suiteRead(app); if (!n) continue;
+      const blob = new Blob([JSON.stringify({ app, date: today, data }, null, 1)], { type: 'application/json' });
+      await driveCall({ action: 'upload', path: [app, 'สำรองข้อมูล', String(+today.slice(0, 4) + 543)], name: `${app}-สำรอง-${today}.json`, mime: 'application/json', data: await blobToB64(blob), replace: true });
+      await cloud.fs.setDoc(ref, { [app]: today }, { merge: true });
+    }
+  } catch (e) { console.warn('backup-others', e); }
+}
+// กู้คืน: เลือกไฟล์สำรองรายวันจาก Drive แล้วส่งข้อมูลให้ apply
+async function showDriveRestore(app, apply, note) {
+  openSheet(`<h3>กู้คืนจาก Google Drive</h3><div class="hint">${note}</div><div id="rsList" class="hint">กำลังดูไฟล์สำรอง…</div><button class="btn ghost" id="rsClose">ปิด</button>`);
+  $('#rsClose').onclick = () => closeSheet();
+  const box = $('#rsList');
+  try {
+    const y = +todayISO().slice(0, 4) + 543, years = todayISO().slice(5, 7) === '01' ? [y, y - 1] : [y]; let files = [];
+    for (const yy of years) { const j = await driveCall({ action: 'list', path: [app, 'สำรองข้อมูล', String(yy)] }); files.push(...(j.files || [])); }
+    files = files.filter(f => /\d{4}-\d{2}-\d{2}\.json$/.test(f.name)).sort((a, b) => b.name.localeCompare(a.name)).slice(0, 14);
+    if (!files.length) { box.textContent = 'ยังไม่มีไฟล์สำรองใน Drive'; return; }
+    const label = n => { const [yy, mm, dd] = n.match(/(\d{4})-(\d{2})-(\d{2})/).slice(1); return `${+dd}/${+mm}/${+yy + 543}`; };
+    box.innerHTML = files.map(f => `<button class="btn" data-rs="${f.id}" style="margin:3px 4px 3px 0">${label(f.name)}</button>`).join('');
+    box.querySelectorAll('[data-rs]').forEach(b => b.onclick = async () => {
+      if (!confirm(`กู้คืนข้อมูลของวันที่ ${b.textContent}?`)) return;
+      b.disabled = true; b.textContent = 'กำลังกู้คืน…';
+      try { const j = await driveCall({ action: 'get', id: b.dataset.rs });
+        const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.data), c => c.charCodeAt(0))));
+        await apply(d.data || d); toast('กู้คืนแล้ว'); closeSheet();
+      } catch (e) { alert('กู้คืนไม่สำเร็จ: ' + e.message); b.disabled = false; }
+    });
+  } catch (e) { box.textContent = 'เปิดรายการไฟล์สำรองไม่ได้: ' + e.message; }
+}
 // สำรองข้อมูลวันละครั้ง: ไฟล์ .json ลงโฟลเดอร์ [ชื่อแอป]/สำรองข้อมูล/[ปี พ.ศ.]
 async function dailyBackup(appName, getData) {
   if (!cloud) return;
@@ -993,7 +1054,7 @@ function startCloud(user) {
   const seen = new Set();
   const done = () => {
     if (seen.size < 5) return;
-    if (!startCloud.backed) { startCloud.backed = true; loadDriveCfg().then(() => { render(); setTimeout(() => dailyBackup('วันนี้', () => { const { ext, ...mine } = db; return mine; }), 4000); }); }
+    if (!startCloud.backed) { startCloud.backed = true; loadDriveCfg().then(() => { render(); setTimeout(() => dailyBackup('วันนี้', () => { const { ext, ...mine } = db; return mine; }).then(backupOthers), 4000); }); }
     if (localData && (Object.keys(localData.tasks || {}).length || Object.keys(localData.rules || {}).length) && !localStorage.getItem('today-migrated-' + user.uid)) {
       localStorage.setItem('today-migrated-' + user.uid, '1');
       if (confirm('พบงานที่บันทึกในเครื่องนี้ อัปโหลดขึ้นคลาวด์ไหม?')) for (const col of ['tasks', 'rules', 'occ']) Object.values(localData[col] || {}).forEach(o => put(col, o, true));
@@ -1056,6 +1117,28 @@ window.__today = { db, render, importTimetable, parseQuick, put, del, driveCall,
   }
   setTimeout(check, 4000); setInterval(check, 30 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+})();
+</script>
+<script>
+/* เมนูสลับแอป: ทุกแอปใช้บัญชีเดียวกัน แตะเพื่อไปอีกแอป */
+(function () {
+  const B = 'https://spk1234-aff.github.io/', APPS = [['ปลูกเงิน', 'port-ert/', 'เงินเข้าออกรายเดือน พอร์ต หนี้'], ['สอนพิเศษ', 'tutor/', 'บันทึกคาบ ใบแจ้ง รับเงิน'], ['หาร', 'split/', 'ใครจ่ายค่าแอปแล้วบ้าง'], ['วันนี้', 'today/', 'งานประจำวัน ตารางสอน ส่งงาน PA']];
+  const anchor = document.querySelector('#btnSettings'); if (!anchor) return;
+  const btn = document.createElement('button'); btn.className = 'iconbtn'; btn.id = 'btnApps'; btn.title = 'แอปอื่น'; btn.setAttribute('aria-label', 'สลับไปแอปอื่น');
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>';
+  anchor.parentNode.insertBefore(btn, anchor);
+  btn.onclick = () => {
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(20,30,40,.5);display:flex;align-items:flex-end;justify-content:center';
+    ov.innerHTML = '<div role="dialog" aria-label="แอปของฉัน" style="background:#fff;color:#1d2433;width:min(560px,100%);border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))">' +
+      '<div style="font-size:28px;font-weight:700;margin:0 4px 8px">แอปของฉัน</div>' +
+      APPS.map(([n, p, d]) => { const cur = location.pathname.indexOf('/' + p) === 0;
+        return '<a href="' + B + p + '" style="display:flex;align-items:center;gap:12px;padding:8px;border-radius:16px;text-decoration:none;color:inherit;' + (cur ? 'background:#eef3f0' : '') + '">' +
+          '<img src="' + B + p + 'icon-192.png" alt="" width="52" height="52" style="border-radius:13px">' +
+          '<span style="flex:1;line-height:1.1"><b style="font-size:25px">' + n + '</b><br><span style="font-size:18px;color:#6b7385">' + (cur ? 'กำลังเปิดอยู่' : d) + '</span></span></a>'; }).join('') + '</div>';
+    ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    document.body.appendChild(ov);
+  };
 })();
 </script>
 </body>
