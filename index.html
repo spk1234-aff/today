@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="app-ver" content="2026-11-15a">
+<meta name="app-ver" content="2026-11-29a">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3a2a78">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -142,6 +142,12 @@ label.f input,label.f select,label.f textarea{color:var(--text);font-size:23px;b
 .stdpick button{border:1.5px solid var(--line);background:#fff;border-radius:10px;height:36px;font-size:19px;cursor:pointer;padding:0}
 .stdpick button.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700}
 .review textarea{font-size:20px}
+.wkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.wkph{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:5px;display:flex;flex-direction:column;gap:3px;text-decoration:none;color:inherit}
+.wkph img,.wkph .ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#f0eef8}
+.wkph .ph{display:grid;place-items:center;font-size:32px}
+.wkph select{font-size:17px;border:1.5px solid var(--line);border-radius:8px;padding:1px 4px;min-width:0;background:#fff}
+.review select,.sheet select{font-family:inherit}
 .fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));border-radius:999px;padding:10px 24px;font-size:22px;box-shadow:0 8px 22px -6px rgba(39,27,87,.6);z-index:4}
 .toast{white-space:nowrap;position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink2);color:#fff;border-radius:999px;padding:6px 22px;z-index:99;font-size:21px;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.on{opacity:1}
@@ -168,6 +174,7 @@ label.f input,label.f select,label.f textarea{color:var(--text);font-size:23px;b
     <button data-tab="inbox">กล่องงาน</button>
     <button data-tab="tt">ตารางสอน</button>
     <button data-tab="pa">ส่งงาน PA</button>
+    <button data-tab="works">คลังผลงาน</button>
   </nav>
 </header>
 <main id="main"></main>
@@ -187,7 +194,7 @@ const FIREBASE_CONFIG = {
 };
 const FIREBASE_VER = '10.12.2';
 // ข้อมูลของแอปนี้ (เขียนได้)
-const COL = { tasks: 'today_tasks', rules: 'today_rules', occ: 'today_occ', pa: 'today_pa' };
+const COL = { tasks: 'today_tasks', rules: 'today_rules', occ: 'today_occ', pa: 'today_pa', works: 'today_works', wfiles: 'today_wfiles' };
 // ข้อมูลจากแอปอื่นในบัญชีเดียวกัน (อ่านอย่างเดียว)
 const EXT = { students: 'students', sessions: 'sessions', invoices: 'invoices', splitServices: 'split_services', splitPayments: 'split_payments', splitPeople: 'split_people', plookMonths: 'plook_months' };
 const TUTOR_URL = 'https://spk1234-aff.github.io/tutor/', SPLIT_URL = 'https://spk1234-aff.github.io/split/', PLOOK_URL = 'https://spk1234-aff.github.io/port-ert/';
@@ -230,12 +237,12 @@ const money = n => (+n).toLocaleString('th-TH', { maximumFractionDigits: 2 });
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2200); }
 
 /* ====================== ข้อมูล ====================== */
-const db = { tasks: {}, rules: {}, occ: {}, pa: {}, settings: structuredClone(DEFAULT_SETTINGS), ext: {} };
+const db = { tasks: {}, rules: {}, occ: {}, pa: {}, works: {}, wfiles: {}, settings: structuredClone(DEFAULT_SETTINGS), ext: {} };
 Object.keys(EXT).forEach(k => db.ext[k] = {});
 const LOCAL_KEY = 'today-local-v1', MIRROR_KEY = 'today-cloud-mirror-v1';
 let cloud = null, syncState = 'local';
 function loadFrom(key) {
-  try { const d = JSON.parse(localStorage.getItem(key) || 'null'); if (d) { db.tasks = d.tasks || {}; db.rules = d.rules || {}; db.occ = d.occ || {}; db.pa = d.pa || {}; db.settings = { ...structuredClone(DEFAULT_SETTINGS), ...(d.settings || {}) }; if (d.ext) db.ext = { ...db.ext, ...d.ext }; } } catch (e) { console.warn(e); }
+  try { const d = JSON.parse(localStorage.getItem(key) || 'null'); if (d) { db.tasks = d.tasks || {}; db.rules = d.rules || {}; db.occ = d.occ || {}; db.pa = d.pa || {}; db.works = d.works || {}; db.wfiles = d.wfiles || {}; db.settings = { ...structuredClone(DEFAULT_SETTINGS), ...(d.settings || {}) }; if (d.ext) db.ext = { ...db.ext, ...d.ext }; } } catch (e) { console.warn(e); }
 }
 function saveSnapshot() { try { localStorage.setItem(cloud ? MIRROR_KEY : LOCAL_KEY, JSON.stringify(db)); } catch (e) { console.warn(e); } }
 const docRef = (col, id) => cloud.fs.doc(cloud.fsdb, 'users', cloud.uid, COL[col], id);
@@ -526,11 +533,300 @@ function bindPA() {
 
 function sendTaskToPA(title, date) { paNote = `${title} (${thDate(date)})`; tab = 'pa'; closeSheet(); render(); }
 
+/* ====================== คลังผลงาน ======================
+   ไฟล์อยู่ใน Drive: คลังผลงาน/<ปีการศึกษา>/<หมวด>/<ชื่อผลงาน>/  ส่วนไฟล์ใหม่ที่ยังไม่จัดอยู่ คลังผลงาน/00 รอจัด
+   Firestore เก็บแค่ข้อมูลผลงาน (today_works) และรายการไฟล์ (today_wfiles)
+   สถานะไฟล์: queued (รอ Claude จัด) → proposed (Claude เสนอ รอครูตรวจ) → filed (อยู่ในโฟลเดอร์ผลงานแล้ว)
+   รูปกิจกรรมไม่ต้องให้ Claude ดู แอปเสนอกิจกรรมจากวันที่ถ่ายเอง */
+const WK_ROOT = 'คลังผลงาน', WK_QUEUE = [WK_ROOT, '00 รอจัด'], WK_THUMB = [WK_ROOT, 'ภาพย่อ'];
+const WK_CAT = { project: 'โครงงาน', contest: 'แข่งขัน/ประกวด', train: 'อบรม/พัฒนาตนเอง', speaker: 'วิทยากร/กรรมการ', award: 'รางวัล/เชิดชูเกียรติ', activity: 'กิจกรรมอื่น' };
+const WK_ICON = { project: '🧪', contest: '🏆', train: '📚', speaker: '🎤', award: '🎖️', activity: '📌' };
+const WK_LEVEL = ['', 'โรงเรียน', 'อำเภอ/เครือข่าย', 'เขตพื้นที่', 'จังหวัด', 'ภาค', 'ชาติ', 'นานาชาติ'];
+const WK_ROLE = { cert: 'เกียรติบัตร', doc: 'ตัวงาน/เอกสาร', photo: 'รูปกิจกรรม' };
+const CREDIT = 'พัฒนาระบบโดย นายศาสตราวุฒิ อาชนะชัย ครู โรงเรียนโซ่พิสัยพิทยาคม';
+const schoolYear = d => { const [y, m] = (d || todayISO()).split('-').map(Number); return (m >= 5 ? y : y - 1) + 543; };
+const safeName = s => String(s || 'ไม่มีชื่อ').replace(/[\/\\:*?"<>|#]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+const wkFolder = w => [WK_ROOT, String(schoolYear(w.date)), WK_CAT[w.cat] || WK_CAT.activity, safeName(w.title)];
+const wkFilesOf = id => Object.values(db.wfiles).filter(f => f.workId === id);
+let wkTarget = '', wkNote = '', wkCat = 'all', wkQ = '', wkUploading = [], wkPulled = 0;
+
+// วันที่ถ่ายจาก EXIF ของ JPEG (DateTimeOriginal) — ไม่มีให้ใช้วันที่แก้ไขไฟล์
+async function exifDate(file) {
+  try {
+    const b = new DataView(await file.slice(0, 256 * 1024).arrayBuffer());
+    if (b.getUint16(0) !== 0xFFD8) return null;
+    let o = 2;
+    while (o < b.byteLength - 4) {
+      const mk = b.getUint16(o), len = b.getUint16(o + 2);
+      if (mk === 0xFFE1 && b.getUint32(o + 4) === 0x45786966) {
+        const t = o + 10, le = b.getUint16(t) === 0x4949, u16 = p => b.getUint16(t + p, le), u32 = p => b.getUint32(t + p, le);
+        const ifd = p => { const n = u16(p), out = {}; for (let i = 0; i < n; i++) { const e = p + 2 + i * 12; out[u16(e)] = { type: u16(e + 2), cnt: u32(e + 4), val: u32(e + 8) }; } return out; };
+        const ascii = e => { let s = ''; for (let i = 0; i < e.cnt - 1; i++) s += String.fromCharCode(b.getUint8(t + e.val + i)); return s; };
+        const i0 = ifd(u32(4)); let e = null;
+        if (i0[0x8769]) e = ifd(i0[0x8769].val)[0x9003];
+        e = e || i0[0x0132];
+        const m = e && ascii(e).match(/^(\d{4}):(\d{2}):(\d{2})/);
+        return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
+      }
+      if ((mk & 0xFF00) !== 0xFF00) break; o += 2 + len;
+    }
+  } catch (e) {}
+  return null;
+}
+// เสนอกิจกรรมให้รูปจากวันที่ถ่าย (ห่างไม่เกิน 7 วัน เลือกที่ใกล้ที่สุด)
+function wkSuggest(f) {
+  if (!f.taken) return null; let best = null, bd = 8;
+  Object.values(db.works).forEach(w => { if (!w.date) return; const d = Math.abs(daysBetween(w.date, f.taken)); if (d < bd) { bd = d; best = w; } });
+  return best;
+}
+const isImg = f => /^image\//.test(f.type || f.mime || '') || /\.(heic|heif)$/i.test(f.name || '');
+async function wkSend(files, role) {
+  const w = wkTarget ? db.works[wkTarget] : null, note = wkNote.trim();
+  for (const f of files) {
+    const job = { name: f.name, state: 'กำลังส่ง…' }; wkUploading.push(job); renderWkUploads();
+    try {
+      const r = isImg(f) && role !== 'cert' ? 'photo' : role;
+      const taken = r === 'photo' ? (await exifDate(f)) || iso(new Date(f.lastModified || Date.now())) : null;
+      let blob = f, name = f.name;
+      if (/\.(heic|heif)$/i.test(f.name) || /heic|heif/.test(f.type)) { try { blob = await resizeForWeb(f, 4032); name = f.name.replace(/\.[^.]+$/, '') + '.jpg'; } catch (e) {} }
+      const path = w ? wkFolder(w) : WK_QUEUE, fname = `${taken || todayISO()} ${name}`;
+      const up = p => { job.state = `กำลังส่ง ${Math.round(p * 100)}%`; renderWkUploads(); };
+      const file = blob.size > PA_DIRECT ? await driveUploadLarge(path, fname, blob, { description: note }, up) : await driveUpload(path, fname, blob, { description: note });
+      const id = uid(); let thumbId = null;
+      if (isImg(f)) { try { const tb = await resizeForWeb(f, 480); thumbId = (await driveUpload(WK_THUMB, id + '.jpg', tb)).id; wkThumbs.set(thumbId, URL.createObjectURL(tb)); } catch (e) {} }
+      put('wfiles', { id, workId: w?.id || null, role: r, name, mime: blob.type, size: blob.size, driveId: file.id, url: file.url, thumbId, taken, note, status: w ? 'filed' : 'queued', createdAt: Date.now() }, true);
+      job.state = '✓ ส่งแล้ว';
+    } catch (e) { job.state = '✕ ' + (e.message || 'ส่งไม่สำเร็จ'); }
+    renderWkUploads();
+  }
+  render();
+  setTimeout(() => { wkUploading = wkUploading.filter(j => !j.state.startsWith('✓')); render(); }, 2500);
+}
+const wkUploadsHTML = () => wkUploading.map(j => `<div class="hint">${esc(j.name)} — ${esc(j.state)}</div>`).join('');
+function renderWkUploads() { const el = $('#wkUp'); if (el) el.innerHTML = wkUploadsHTML(); }
+// ไฟล์ที่ครูวางลง Drive "คลังผลงาน/00 รอจัด" เอง: ดึงเข้าคิว (ไม่เกินทุก 10 นาที หรือเมื่อกดปุ่ม)
+async function wkPull(force) {
+  if (!cloud || (!force && Date.now() - wkPulled < 600000)) return; wkPulled = Date.now();
+  try {
+    const j = await driveCall({ action: 'list', path: WK_QUEUE }), known = new Set(Object.values(db.wfiles).map(f => f.driveId)); let n = 0;
+    (j.files || []).forEach(x => { if (known.has(x.id)) return; n++; put('wfiles', { id: uid(), workId: null, role: /^image\//.test(x.mime || x.mimeType || '') ? 'photo' : null, name: x.name, mime: x.mime || x.mimeType || '', size: x.size || 0, driveId: x.id, url: x.url, thumbId: null, taken: null, note: '', status: 'queued', createdAt: Date.now() }, true); });
+    if (n) { toast(`พบไฟล์ใหม่ใน Drive ${n} ไฟล์`); render(); } else if (force) toast('ไม่มีไฟล์ใหม่ใน Drive');
+  } catch (e) { if (force) toast('ดูโฟลเดอร์ Drive ไม่ได้: ' + e.message); }
+}
+const wkThumbs = new Map();
+function wkThumb(f) {
+  const id = f.thumbId; if (!id) return null;
+  if (wkThumbs.has(id)) return wkThumbs.get(id);
+  wkThumbs.set(id, null);
+  driveCall({ action: 'get', id }).then(j => { const u = `data:${j.file.mime};base64,${j.data}`; wkThumbs.set(id, u); document.querySelectorAll(`[data-th="${id}"]`).forEach(el => { el.outerHTML = `<img src="${u}" alt="">`; }); }).catch(() => {});
+  return null;
+}
+// ย้ายไฟล์เข้าโฟลเดอร์ผลงาน (ตั้งชื่อใหม่ถ้า Claude เสนอไว้)
+async function wkFile(f, w) {
+  const name = f.rename || (f.role === 'photo' ? null : `${w.date || todayISO()}_${WK_ROLE[f.role] || 'ไฟล์'}${f.holder ? '_' + safeName(f.holder) : ''}${(f.name.match(/\.[^.]+$/) || [''])[0]}`);
+  await driveCall({ action: 'move', id: f.driveId, path: wkFolder(w), ...(name ? { name } : {}) });
+  const { rename, ...rest } = f;
+  put('wfiles', { ...rest, name: name || f.name, workId: w.id, status: 'filed', filedAt: Date.now() }, true);
+}
+async function wkApprove(id) {
+  const w = db.works[id]; if (!w) return;
+  if (!w.title) { toast('ใส่ชื่อผลงานก่อน'); return; }
+  const fs = wkFilesOf(id).filter(f => f.status !== 'filed'); toast('กำลังจัดไฟล์เข้าโฟลเดอร์…');
+  try { for (const f of fs) await wkFile(f, w); put('works', { ...w, status: 'ok', okAt: Date.now() }); toast(`จัดแล้ว ${fs.length} ไฟล์`); }
+  catch (e) { alert('ย้ายไฟล์ไม่สำเร็จ: ' + e.message); render(); }
+}
+async function wkAssign(fid, wid) {
+  const f = db.wfiles[fid], w = db.works[wid]; if (!f || !w) return;
+  try { await wkFile(f, w); render(); } catch (e) { toast('ย้ายไม่สำเร็จ: ' + e.message); }
+}
+function wkReadForm(root, w) {
+  const v = k => root.querySelector(`[data-w="${k}"]`)?.value ?? w[k];
+  return { ...w, title: v('title').trim(), cat: v('cat'), level: v('level'), award: v('award').trim(), org: v('org').trim(), date: v('date') || w.date, note: v('note').trim() };
+}
+const wkFormHTML = w => `
+  <label class="f">ชื่อผลงาน/กิจกรรม<input data-w="title" value="${esc(w.title || '')}"></label>
+  <div class="row" style="gap:8px">
+    <label class="f grow">หมวด<select data-w="cat">${Object.entries(WK_CAT).map(([k, t]) => `<option value="${k}" ${w.cat === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label class="f grow">ระดับ<select data-w="level">${WK_LEVEL.map(t => `<option ${w.level === t ? 'selected' : ''} value="${t}">${t || '—'}</option>`).join('')}</select></label>
+  </div>
+  <div class="row" style="gap:8px">
+    <label class="f grow">ผลรางวัล/บทบาท<input data-w="award" value="${esc(w.award || '')}" placeholder="เช่น เหรียญทอง, ผู้เข้าร่วม, วิทยากร"></label>
+    <label class="f">วันที่<input data-w="date" type="date" value="${esc(w.date || '')}"></label>
+  </div>
+  <label class="f">หน่วยงานผู้จัด<input data-w="org" value="${esc(w.org || '')}" placeholder="เช่น สพม.บึงกาฬ, สสวท."></label>
+  <label class="f">หมายเหตุ<textarea data-w="note" rows="2">${esc(w.note || '')}</textarea></label>`;
+const wkFileLine = f => `<div class="hint" style="word-break:break-all">${f.role === 'photo' ? '🖼️' : f.role === 'cert' ? '📜' : '📄'} ${esc(WK_ROLE[f.role] || 'ไฟล์')}${f.holder ? ' · ' + esc(f.holder) : ''} — <a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.rename || f.name)}</a></div>`;
+
+function renderWorks() {
+  if (cloud && driveCfg?.url) setTimeout(() => wkPull(false), 500);
+  const works = Object.values(db.works), files = Object.values(db.wfiles), ready = !!driveCfg?.url;
+  const queued = files.filter(f => f.status === 'queued' && f.role !== 'photo');
+  const loose = files.filter(f => f.role === 'photo' && !f.workId);
+  const review = works.filter(w => w.status === 'proposed' || wkFilesOf(w.id).some(f => f.status === 'proposed'));
+  const q = wkQ.trim().toLowerCase();
+  const shown = works.filter(w => w.status !== 'proposed' && (wkCat === 'all' || w.cat === wkCat) && (!q || [w.title, w.award, w.org, w.level, w.note].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const years = [...new Set(shown.map(w => schoolYear(w.date)))].sort((a, b) => b - a);
+  const lv = {}; shown.forEach(w => { if (w.level) lv[w.level] = (lv[w.level] || 0) + 1; });
+  const opts = works.filter(w => w.status !== 'proposed').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  return `
+    <div class="daynav"><div class="lbl"><b>คลังผลงาน</b><span>เกียรติบัตร โครงงาน รูปกิจกรรม เก็บใน Google Drive</span></div></div>
+    ${ready ? '' : `<div class="empty" style="margin-bottom:10px">${cloud ? 'กำลังเชื่อม Google Drive…' : 'ล็อกอินก่อน (⚙️ ตั้งค่า) จึงจะส่งไฟล์ได้'}</div>`}
+    ${review.length ? `<h2 style="color:#d9480f">Claude จัดให้แล้ว รอคุณตรวจ <span class="cnt">${review.length}</span></h2>
+      <div class="hint" style="margin-bottom:6px">แก้ข้อมูลได้ แล้วกด ✓ ระบบจะย้ายไฟล์เข้าโฟลเดอร์ผลงานใน Drive ให้</div>
+      ${review.map(w => `<div class="review" data-wr="${w.id}">${wkFormHTML(w)}
+        <div>${wkFilesOf(w.id).filter(f => f.status !== 'filed').map(wkFileLine).join('')}</div>
+        ${w.reason ? `<div class="hint">เหตุผล: ${esc(w.reason)}</div>` : ''}
+        <div class="row"><button class="btn green" data-wok>✓ ถูกต้อง จัดเข้าคลัง</button><button class="btn" data-wback>↩ ให้ Claude จัดใหม่</button></div></div>`).join('')}` : ''}
+
+    <h2 style="margin-top:12px">เพิ่มเข้าคลัง</h2>
+    <div class="pabox">
+      <label class="f">เข้าผลงาน/กิจกรรม<select id="wkTarget"><option value="">ยังไม่ระบุ (ให้ Claude จัด / รูปใช้วันที่ถ่าย)</option>${opts.map(w => `<option value="${w.id}" ${wkTarget === w.id ? 'selected' : ''}>${esc(w.title)} (${esc(thDate(w.date || todayISO(), false))} ${schoolYear(w.date)})</option>`).join('')}</select></label>
+      <label class="f">หมายเหตุถึง Claude (ไม่ใส่ก็ได้)<input id="wkNote" value="${esc(wkNote)}" placeholder="เช่น โครงงาน N(S) แข่งระดับเขต"></label>
+      <div class="row">
+        <label class="btn primary ${ready ? '' : 'dis'}">📜 เกียรติบัตร<input type="file" id="wkCert" accept="application/pdf,image/*" multiple hidden></label>
+        <label class="btn ${ready ? '' : 'dis'}">📄 ตัวงาน/เอกสาร<input type="file" id="wkDoc" multiple hidden></label>
+        <label class="btn ${ready ? '' : 'dis'}">📷 รูปกิจกรรม<input type="file" id="wkPhoto" accept="image/*" multiple hidden></label>
+        <button class="btn ghost" id="wkNew">+ สร้างกิจกรรม</button>
+      </div>
+      <div id="wkUp">${wkUploadsHTML()}</div>
+    </div>
+
+    <div class="row" style="margin:12px 0 4px"><h2 style="margin:0" class="grow">รอ Claude จัด <span class="cnt">${queued.length}</span></h2>
+      <button class="btn ghost sm" id="wkPull">⟳ ดึงจาก Drive</button>${queued.length ? '<button class="btn green" id="wkToClaude">📨 ส่งให้ Claude จัด</button>' : ''}</div>
+    ${queued.length ? queued.map(wkFileLine).join('') : '<div class="hint">ไม่มีไฟล์รอจัด (วางไฟล์ลง Drive โฟลเดอร์ "คลังผลงาน/00 รอจัด" ได้ด้วย)</div>'}
+
+    ${loose.length ? `<div class="row" style="margin:12px 0 4px"><h2 style="margin:0" class="grow">รูปที่ยังไม่ระบุกิจกรรม <span class="cnt">${loose.length}</span></h2>
+      ${loose.some(wkSuggest) ? '<button class="btn green" id="wkSugAll">✓ ใช้ตามที่เสนอทั้งหมด</button>' : ''}</div>
+      <div class="wkgrid">${loose.map(f => { const s = wkSuggest(f), th = wkThumb(f); return `<div class="wkph">
+        ${th ? `<img src="${th}" alt="">` : `<div class="ph" data-th="${f.thumbId || ''}">🖼️</div>`}
+        <div class="hint">${f.taken ? 'ถ่าย ' + esc(thDate(f.taken, false)) : 'ไม่ทราบวันถ่าย'}</div>
+        <select data-as="${f.id}"><option value="">เลือกกิจกรรม…</option>${opts.map(w => `<option value="${w.id}" ${s?.id === w.id ? 'selected' : ''}>${esc(w.title)}</option>`).join('')}</select>
+        ${s ? '<div class="hint" style="color:var(--green)">เสนอจากวันที่ถ่าย</div>' : ''}</div>`; }).join('')}</div>` : ''}
+
+    <div class="row" style="margin:14px 0 4px"><h2 style="margin:0" class="grow">ผลงานทั้งหมด <span class="cnt">${shown.length}</span></h2>
+      <button class="btn sm" id="wkPrint">🖨️ ทำเนียบผลงาน</button><button class="btn sm" id="wkXls">📊 Excel</button></div>
+    <div class="chips" style="margin-bottom:6px">${[['all', 'ทั้งหมด'], ...Object.entries(WK_CAT)].map(([k, t]) => `<span class="chip ${wkCat === k ? 'on' : ''}" data-wc="${k}">${t}</span>`).join('')}</div>
+    <input id="wkQ" value="${esc(wkQ)}" placeholder="🔍 ค้นหา ชื่อผลงาน รางวัล หน่วยงาน" style="width:100%;font-size:21px;border:1.5px solid var(--line);border-radius:12px;padding:4px 12px;margin-bottom:6px">
+    ${Object.keys(lv).length ? `<div class="hint">${WK_LEVEL.filter(l => lv[l]).map(l => `ระดับ${l} ${lv[l]}`).join(' · ')}</div>` : ''}
+    ${years.length ? years.map(y => `<h2>ปีการศึกษา ${y}</h2>${shown.filter(w => schoolYear(w.date) === y).map(w => { const fs = wkFilesOf(w.id), nc = fs.filter(f => f.role !== 'photo').length, np = fs.length - nc;
+      return `<div class="item"><div class="time" style="font-size:26px">${WK_ICON[w.cat] || '📌'}</div><div class="rail" style="background:#2f5bd3"></div>
+        <div class="main" data-wo="${w.id}"><div class="title" style="font-size:21px">${esc(w.title)}</div>
+        <div class="sub">${w.level ? `<span class="tag" style="background:#2f5bd3">${esc(w.level)}</span>` : ''}${w.award ? esc(w.award) + ' · ' : ''}${w.date ? esc(thDate(w.date, false)) + ' · ' : ''}📜 ${nc} · 📷 ${np}${w.paSent ? ' · ส่ง PA แล้ว' : ''}</div></div></div>`; }).join('')}`).join('')
+      : '<div class="empty">ยังไม่มีผลงาน</div>'}`;
+}
+function wkOpen(id) {
+  const draw = () => {
+    const w = db.works[id]; if (!w) { closeSheet(); return; }
+    const fs = wkFilesOf(id), docs = fs.filter(f => f.role !== 'photo'), photos = fs.filter(f => f.role === 'photo');
+    openSheet(`<h3>${WK_ICON[w.cat] || '📌'} ${esc(w.title)}</h3>${wkFormHTML(w)}
+      <div class="row"><button class="btn primary" id="woSave">บันทึก</button><span class="grow"></span><button class="btn ghost sm" id="woFolder">📁 เปิดโฟลเดอร์ใน Drive</button></div>
+      <h2 style="margin:6px 0 0">ไฟล์ <span class="cnt">${docs.length}</span></h2>${docs.map(f => `<div class="row">${wkFileLine(f)}<span class="grow"></span><button class="btn ghost sm" data-un="${f.id}">เอาออก</button></div>`).join('') || '<div class="hint">ยังไม่มี</div>'}
+      <h2 style="margin:6px 0 0">รูปกิจกรรม <span class="cnt">${photos.length}</span></h2>
+      <div class="wkgrid">${photos.map(f => { const th = wkThumb(f); return `<a class="wkph" href="${esc(f.url)}" target="_blank" rel="noopener">${th ? `<img src="${th}" alt="">` : `<div class="ph" data-th="${f.thumbId || ''}">🖼️</div>`}</a>`; }).join('')}</div>
+      <div class="row"><button class="btn" id="woAdd">+ เพิ่มไฟล์/รูปเข้ากิจกรรมนี้</button><button class="btn green" id="woPA">📤 ส่งเข้าแฟ้ม PA</button><span class="grow"></span>
+        <button class="btn ghost danger" id="woDel">ลบผลงาน</button><button class="btn ghost" id="woClose">ปิด</button></div>`);
+    const sh = $('#sheet');
+    $('#woClose').onclick = closeSheet;
+    $('#woSave').onclick = async () => {
+      const n = wkReadForm(sh, w), moved = wkFolder(n).join('/') !== wkFolder(w).join('/'); put('works', n, true); toast('บันทึกแล้ว');
+      if (moved && fs.length) { toast('กำลังย้ายไฟล์ไปโฟลเดอร์ใหม่…'); try { for (const f of fs) await driveCall({ action: 'move', id: f.driveId, path: wkFolder(n) }); } catch (e) { toast('ย้ายไม่ครบ: ' + e.message); } }
+      render(); draw();
+    };
+    $('#woFolder').onclick = async () => { try { const j = await driveCall({ action: 'folderUrl', path: wkFolder(w) }); window.open(j.url, '_blank'); } catch (e) { toast('เปิดไม่ได้: ' + e.message); } };
+    $('#woAdd').onclick = () => { wkTarget = id; tab = 'works'; closeSheet(); render(); setTimeout(() => $('#wkTarget')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); toast('เลือกปุ่ม เกียรติบัตร / เอกสาร / รูป ได้เลย'); };
+    sh.querySelectorAll('[data-un]').forEach(b => b.onclick = async () => {
+      const f = db.wfiles[b.dataset.un]; if (!confirm('เอาไฟล์นี้ออกจากผลงาน? (ไฟล์กลับไปรอจัด ไม่ถูกลบ)')) return;
+      try { await driveCall({ action: 'move', id: f.driveId, path: WK_QUEUE }); } catch (e) {}
+      put('wfiles', { ...f, workId: null, status: 'queued' }); draw();
+    });
+    $('#woPA').onclick = () => {
+      const pick = [...docs, ...photos.slice(0, 8)]; if (!pick.length) { toast('ยังไม่มีไฟล์'); return; }
+      if (!confirm(`ส่ง ${pick.length} ไฟล์เข้าคิว "ส่งงาน PA"? (ไฟล์ยังอยู่ในคลังเหมือนเดิม)`)) return;
+      const note = `คลังผลงาน: ${w.title}${w.level ? ' ระดับ' + w.level : ''}${w.award ? ' ' + w.award : ''}`;
+      pick.forEach(f => put('pa', { id: uid(), kind: 'file', name: f.name, mime: f.mime, size: f.size, driveId: f.driveId, url: f.url, note, fromWorks: w.id, status: 'queued', stds: [], date: w.date || todayISO(), createdAt: Date.now() }, true));
+      put('works', { ...w, paSent: Date.now() }, true); toast('ส่งเข้าคิว PA แล้ว'); render(); draw();
+    };
+    $('#woDel').onclick = async () => {
+      if (!confirm(`ลบผลงาน "${w.title}"? ไฟล์ทั้งหมดจะกลับไปรอจัด (ไม่ถูกลบจาก Drive)`)) return;
+      for (const f of fs) { try { await driveCall({ action: 'move', id: f.driveId, path: WK_QUEUE }); } catch (e) {} put('wfiles', { ...f, workId: null, status: 'queued' }, true); }
+      del('works', id); closeSheet();
+    };
+  };
+  draw();
+}
+function wkNewForm() {
+  const w = { id: uid(), title: '', cat: 'activity', level: '', award: '', org: '', date: todayISO(), note: '', status: 'ok', createdAt: Date.now() };
+  openSheet(`<h3>สร้างกิจกรรม/ผลงาน</h3>${wkFormHTML(w)}<div class="row"><button class="btn primary" id="wnSave">สร้าง</button><span class="grow"></span><button class="btn ghost" id="wnClose">ยกเลิก</button></div>`);
+  $('#wnClose').onclick = closeSheet;
+  $('#wnSave').onclick = () => { const n = wkReadForm($('#sheet'), w); if (!n.title) { toast('ใส่ชื่อก่อน'); return; } put('works', n, true); wkTarget = n.id; closeSheet(); render(); toast('สร้างแล้ว เพิ่มไฟล์/รูปได้เลย'); };
+}
+function wkRows() {
+  return Object.values(db.works).filter(w => w.status !== 'proposed').sort((a, b) => (a.date || '').localeCompare(b.date || ''))
+    .map((w, i) => [i + 1, schoolYear(w.date), w.date ? thLong(w.date) : '', w.title, WK_CAT[w.cat] || '', w.level || '', w.award || '', w.org || '']);
+}
+const WK_HEAD = ['ที่', 'ปีการศึกษา', 'วันที่', 'ผลงาน/กิจกรรม', 'หมวด', 'ระดับ', 'ผลรางวัล/บทบาท', 'หน่วยงานผู้จัด'];
+function wkTableHTML() {
+  return `<table><thead><tr>${WK_HEAD.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${wkRows().map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function wkPrint() {
+  const win = window.open('', '_blank'); if (!win) return;
+  win.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>ทำเนียบผลงาน</title><style>
+    @font-face{font-family:'THSarabunNew';src:url('${location.href.replace(/[^/]*$/, '')}fonts/thsarabunnew-webfont.ttf')}
+    @font-face{font-family:'THSarabunNew';font-weight:700;src:url('${location.href.replace(/[^/]*$/, '')}fonts/thsarabunnew_bold-webfont.ttf')}
+    body{font-family:'THSarabunNew';font-size:16pt;margin:1.5cm} h1{font-size:22pt;text-align:center;margin:0} p{text-align:center;margin:0 0 10px}
+    table{border-collapse:collapse;width:100%} th,td{border:1px solid #444;padding:2px 6px;vertical-align:top} th{background:#eee}
+    .credit{margin-top:14px;font-size:13pt;color:#555;text-align:right}</style></head><body>
+    <h1>ทำเนียบผลงาน</h1><p>นายศาสตราวุฒิ อาชนะชัย ตำแหน่งครู โรงเรียนโซ่พิสัยพิทยาคม</p>${wkTableHTML()}
+    <div class="credit">${CREDIT} · พิมพ์เมื่อ ${thLong(todayISO())}</div><script>document.fonts.ready.then(()=>setTimeout(()=>print(),300))<\/script></body></html>`);
+  win.document.close();
+}
+function wkXls() {
+  const html = `<html><head><meta charset="utf-8"></head><body><h3>ทำเนียบผลงาน นายศาสตราวุฒิ อาชนะชัย</h3>${wkTableHTML()}<p>${CREDIT}</p></body></html>`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + html], { type: 'application/vnd.ms-excel' }));
+  a.download = `ทำเนียบผลงาน-${todayISO()}.xls`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function bindWorks() {
+  const t = $('#wkTarget'); if (t) t.onchange = () => { wkTarget = t.value; };
+  const n = $('#wkNote'); if (n) n.oninput = () => { wkNote = n.value; };
+  const pick = (sel, role) => { const el = $(sel); if (el) el.onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) wkSend(f, role); }; };
+  pick('#wkCert', 'cert'); pick('#wkDoc', 'doc'); pick('#wkPhoto', 'photo');
+  if ($('#wkNew')) $('#wkNew').onclick = wkNewForm;
+  if ($('#wkPull')) $('#wkPull').onclick = () => wkPull(true);
+  if ($('#wkPrint')) $('#wkPrint').onclick = wkPrint;
+  if ($('#wkXls')) $('#wkXls').onclick = wkXls;
+  if ($('#wkToClaude')) $('#wkToClaude').onclick = async () => {
+    try { await navigator.clipboard.writeText('จัดคลังผลงาน'); } catch (e) {}
+    alert('คัดลอกคำว่า "จัดคลังผลงาน" แล้ว\n\nเปิดแชทกับ Claude แล้ววางได้เลย Claude จะอ่านเกียรติบัตร/เอกสาร จับกลุ่มเป็นผลงาน แล้วส่งกลับมาให้ตรวจในหน้านี้');
+    window.open('https://claude.ai/new?q=' + encodeURIComponent('จัดคลังผลงาน'), '_blank');
+  };
+  document.querySelectorAll('[data-wc]').forEach(c => c.onclick = () => { wkCat = c.dataset.wc; render(); });
+  const qi = $('#wkQ'); if (qi) { qi.oninput = () => { wkQ = qi.value; const s = qi.selectionStart; render(); const q2 = $('#wkQ'); q2.focus(); try { q2.setSelectionRange(s, s); } catch (e) {} }; }
+  document.querySelectorAll('[data-wo]').forEach(el => el.onclick = () => wkOpen(el.dataset.wo));
+  document.querySelectorAll('[data-as]').forEach(s => s.onchange = () => { if (s.value) { s.disabled = true; wkAssign(s.dataset.as, s.value); } });
+  if ($('#wkSugAll')) $('#wkSugAll').onclick = async () => {
+    const list = Object.values(db.wfiles).filter(f => f.role === 'photo' && !f.workId).map(f => [f, wkSuggest(f)]).filter(x => x[1]);
+    toast(`กำลังจัด ${list.length} รูป…`); for (const [f, w] of list) { try { await wkFile(f, w); } catch (e) {} } render(); toast('จัดรูปแล้ว');
+  };
+  document.querySelectorAll('[data-wr]').forEach(card => {
+    const id = card.dataset.wr, save = () => put('works', wkReadForm(card, db.works[id]), true);
+    card.querySelectorAll('[data-w]').forEach(i => i.onchange = save);
+    card.querySelector('[data-wok]').onclick = () => { save(); wkApprove(id); };
+    card.querySelector('[data-wback]').onclick = () => {
+      const why = prompt('บอก Claude ว่าควรจัดใหม่อย่างไร', ''); if (why === null) return;
+      const w = db.works[id];
+      wkFilesOf(id).filter(f => f.status === 'proposed').forEach(f => { const { rename, ...r } = f; put('wfiles', { ...r, workId: null, status: 'queued', note: [f.note, why].filter(Boolean).join(' / ') }, true); });
+      if (w.status === 'proposed') del('works', id, true);
+      render();
+    };
+  });
+}
+
 /* ====================== หน้าจอ ====================== */
 let tab = 'day', viewDate = todayISO();
 function render() {
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  $('#btnAdd').style.display = tab === 'pa' ? 'none' : '';
+  $('#btnAdd').style.display = tab === 'pa' || tab === 'works' ? 'none' : '';
   const t = todayISO();
   const pending = itemsOn(t).filter(x => !x.done && !x.skip).length + overdueTasks(t).length;
   const inboxN = inboxTasks().length;
@@ -538,8 +834,8 @@ function render() {
   $('.tabs [data-tab="inbox"]').innerHTML = `กล่องงาน${inboxN ? `<span class="badge" style="background:#8a85a3">${inboxN}</span>` : ''}`;
   try { if (pending && navigator.setAppBadge) navigator.setAppBadge(pending).catch(() => {}); else if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); } catch (e) {}
   const q0 = $('#qIn'), keep = q0 ? { v: q0.value, f: document.activeElement === q0, s: q0.selectionStart } : null;
-  $('#main').innerHTML = ({ day: renderDay, week: renderWeek, inbox: renderInbox, tt: renderTT, pa: renderPA })[tab]();
-  bind(); if (tab === 'pa') bindPA();
+  $('#main').innerHTML = ({ day: renderDay, week: renderWeek, inbox: renderInbox, tt: renderTT, pa: renderPA, works: renderWorks })[tab]();
+  bind(); if (tab === 'pa') bindPA(); if (tab === 'works') bindWorks();
   const q1 = $('#qIn'); if (q1 && keep) { q1.value = keep.v; if (keep.f) { q1.focus(); try { q1.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
   if (openRerender && $('#dlg').open) openRerender();
 }
@@ -969,7 +1265,7 @@ function driveImg(id) {
 const SUITE = {
   'สอนพิเศษ': { cols: { students: 'students', sessions: 'sessions', invoices: 'invoices' }, set: 'settings' },
   'หาร': { cols: { people: 'split_people', services: 'split_services', payments: 'split_payments' }, set: 'split_settings' },
-  'วันนี้': { cols: { tasks: 'today_tasks', rules: 'today_rules', occ: 'today_occ', pa: 'today_pa' }, set: 'today_settings' },
+  'วันนี้': { cols: { tasks: 'today_tasks', rules: 'today_rules', occ: 'today_occ', pa: 'today_pa', works: 'today_works', wfiles: 'today_wfiles' }, set: 'today_settings' },
   'ปลูกเงิน': { cols: { months: 'plook_months' }, set: 'plook_settings', setKey: 'set' },
 };
 async function suiteRead(app) {
@@ -1053,7 +1349,7 @@ function startCloud(user) {
   loadFrom(MIRROR_KEY);
   const seen = new Set();
   const done = () => {
-    if (seen.size < 5) return;
+    if (seen.size < 7) return;
     if (!startCloud.backed) { startCloud.backed = true; loadDriveCfg().then(() => { render(); setTimeout(() => dailyBackup('วันนี้', () => { const { ext, ...mine } = db; return mine; }).then(backupOthers), 4000); }); }
     if (localData && (Object.keys(localData.tasks || {}).length || Object.keys(localData.rules || {}).length) && !localStorage.getItem('today-migrated-' + user.uid)) {
       localStorage.setItem('today-migrated-' + user.uid, '1');
@@ -1062,7 +1358,7 @@ function startCloud(user) {
   };
   let t = null; const soon = () => { clearTimeout(t); t = setTimeout(() => { saveSnapshot(); render(); }, 60); };
   const mark = (k, snap) => { seen.add(k); syncState = snap.metadata.fromCache ? 'offline' : (snap.metadata.hasPendingWrites ? 'pending' : 'synced'); showSync(); soon(); done(); };
-  for (const col of ['tasks', 'rules', 'occ', 'pa']) {
+  for (const col of ['tasks', 'rules', 'occ', 'pa', 'works', 'wfiles']) {
     fs.onSnapshot(fs.collection(fsdb, 'users', user.uid, COL[col]), { includeMetadataChanges: true }, snap => {
       const o = {}; snap.forEach(d => o[d.id] = d.data()); db[col] = o; mark(col, snap);
     }, e => { syncState = 'error'; showSync(); toast('ซิงก์ผิดพลาด: ' + e.code); });
@@ -1093,7 +1389,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 let lastDay = todayISO();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (todayISO() !== lastDay) { lastDay = todayISO(); viewDate = lastDay; } render(); } });
 setInterval(() => { if (tab === 'day' && !$('#dlg').open && document.activeElement?.id !== 'qIn') render(); }, 60000);
-window.__today = { db, render, importTimetable, parseQuick, put, del, driveCall, setDrive: async (url, key) => { await cloud.fs.setDoc(cloud.fs.doc(cloud.fsdb, 'users', cloud.uid, 'meta', 'drive'), { url, key }); driveCfg = { url, key }; render(); return 'ok'; } };
+window.__today = { db, render, works: { schoolYear, wkFolder, WK_CAT, WK_LEVEL, WK_QUEUE }, wkPull, importTimetable, parseQuick, put, del, driveCall, setDrive: async (url, key) => { await cloud.fs.setDoc(cloud.fs.doc(cloud.fsdb, 'users', cloud.uid, 'meta', 'drive'), { url, key }); driveCfg = { url, key }; render(); return 'ok'; } };
 </script>
 <script>
 /* ปุ่มอัปเดต: ถ้ามีเวอร์ชันใหม่บนเว็บ จะขึ้นปุ่มให้แตะเพื่อโหลดใหม่ */
