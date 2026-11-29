@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="app-ver" content="2026-11-29c">
+<meta name="app-ver" content="2026-11-29d">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3a2a78">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -268,7 +268,7 @@ const ruleActive = (r, d) => (r.startDate || '0000') <= d && (!r.endDate || d <=
 const occKey = (rid, d) => `${rid}_${d}`;
 function ruleTitle(r) { return r.source === 'tt' ? `${r.title}${r.room ? ' · ห้อง ' + r.room : ''}` : r.title; }
 // รวมงานของวันหนึ่ง: งานครั้งเดียว + งานซ้ำ/ตารางสอน
-function importData(d) { for (const col of ['tasks', 'rules', 'occ']) Object.values(d[col] || {}).forEach(o => put(col, o, true)); if (d.settings) putSettings(d.settings); }
+function importData(d) { for (const col of Object.keys(COL)) Object.values(d[col] || {}).forEach(o => put(col, o, true)); if (d.settings) putSettings(d.settings); else render(); }
 function itemsOn(d) {
   const out = [];
   Object.values(db.tasks).forEach(t => { if (t.date === d) out.push({ kind: 'task', id: t.id, t, title: t.title, time: t.time || null, end: t.end || null, cat: t.cat, important: t.important, done: !!t.done, subs: t.subs || [] }); });
@@ -306,10 +306,14 @@ function externalItems() {
     Object.values(E.invoices).filter(iv => iv.status !== 'paid').forEach(iv => out.push({ ic: '🔴', t: `รอโอนค่าเรียน ${iv.studentName}`, sub: `${money(iv.amount)} บาท · ส่งใบแจ้งมา ${daysBetween(iv.issuedAt, todayISO())} วัน`, url: TUTOR_URL }));
   }
   if (S.showSplit) {
-    const ym = todayISO().slice(0, 7);
-    Object.values(E.splitServices).filter(s => !s.paused && (s.startYm || '0000') <= ym && (!s.endYm || ym <= s.endYm)).forEach(s => {
-      const unpaid = (s.members || []).filter(pid => E.splitPeople[pid] && !E.splitPayments[`${ym}_${s.id}_${pid}`]);
-      if (unpaid.length) out.push({ ic: '💸', t: `หาร ${s.name}: ยังไม่จ่าย ${unpaid.length} คน`, sub: unpaid.map(p => E.splitPeople[p].name).join(', '), url: SPLIT_URL });
+    // รวมเดือนก่อนที่ยังค้างด้วย (ย้อนไม่เกิน 24 เดือน) ไม่ให้หายไปเมื่อขึ้นเดือนใหม่
+    const ym = todayISO().slice(0, 7), ymBack = k => { const d = new Date(+ym.slice(0, 4), +ym.slice(5) - 1 - k, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+    Object.values(E.splitServices).filter(s => !s.paused).forEach(s => {
+      const owe = {}; let n = 0;
+      for (let k = 23; k >= 0; k--) { const m = ymBack(k); if ((s.startYm || '0000') > m || (s.endYm && m > s.endYm)) continue;
+        (s.members || []).forEach(pid => { if (E.splitPeople[pid] && !E.splitPayments[`${m}_${s.id}_${pid}`]) { owe[pid] = (owe[pid] || 0) + 1; n++; } }); }
+      const ids = Object.keys(owe); if (!ids.length) return;
+      out.push({ ic: '💸', t: `หาร ${s.name}: ยังไม่จ่าย ${ids.length} คน${n > ids.length ? ` (${n} รายการ รวมเดือนก่อน)` : ''}`, sub: ids.map(p => E.splitPeople[p].name + (owe[p] > 1 ? ` ×${owe[p]}` : '')).join(', '), url: SPLIT_URL });
     });
   }
   if (S.showPlook !== false && E.plookMonths && Object.keys(E.plookMonths).length) {
@@ -400,9 +404,10 @@ const PA_STATUS = { queued: ['รอ Claude จัด', '#c99a00'], proposed: ['
 const paThumbs = new Map();
 function paThumb(x) {
   if (x.kind !== 'file' || !/^image\//.test(x.mime || '') || !x.driveId) return null;
-  if (paThumbs.has(x.driveId)) return paThumbs.get(x.driveId);
-  paThumbs.set(x.driveId, null);
-  driveCall({ action: 'get', id: x.driveId }).then(j => { paThumbs.set(x.driveId, `data:${j.file.mime};base64,${j.data}`); if (tab === 'pa') render(); }).catch(() => {});
+  const id = x.thumbId || x.driveId; // ภาพย่อจากคลังผลงาน (เล็กกว่า โหลดเร็วกว่า)
+  if (paThumbs.has(id)) return paThumbs.get(id);
+  paThumbs.set(id, null);
+  driveCall({ action: 'get', id }).then(j => { paThumbs.set(id, `data:${j.file.mime};base64,${j.data}`); if (tab === 'pa') render(); }).catch(() => {});
   return null;
 }
 function renderPA() {
@@ -469,6 +474,8 @@ function paItemHTML(x) {
     <div class="main" data-pa="${x.id}"><div class="title" style="font-size:21px">${esc(x.name)}</div>
       <div class="sub"><span class="tag" style="background:${color}">${label}</span>${(x.stds || []).length ? `ข้อ ${(x.stds || []).join(', ')} · ` : ''}${esc(thDate(x.date))}${x.publish === false ? ' · ไม่ลงเว็บ' : ''}${x.note ? ' · ' + esc(x.note) : ''}</div></div></div>`;
 }
+// รายการที่ส่งมาจากคลังผลงานใช้ไฟล์เดียวกับคลัง: ลบจาก PA แล้วไฟล์ต้องอยู่ในคลังเหมือนเดิม
+const paConfirmDel = x => confirm(x.fromWorks ? 'เอารายการนี้ออกจากแฟ้ม PA? (ไฟล์ยังอยู่ในคลังผลงานตามเดิม)' : 'ลบรายการนี้? ไฟล์ใน Drive จะถูกย้ายไปถังขยะด้วย');
 function readReview(card, x) {
   return { ...x, caption: card.querySelector('[data-cap]').value.trim(), publish: card.querySelector('[data-pub]').checked };
 }
@@ -509,8 +516,8 @@ function bindPA() {
       const x = readReview(card, db.pa[id]); put('pa', { ...x, status: 'queued', note: [x.note, why].filter(Boolean).join(' / ') });
     };
     card.querySelector('[data-rm]').onclick = () => {
-      if (!confirm('ลบรายการนี้? ไฟล์ใน Drive จะถูกย้ายไปถังขยะด้วย')) return;
-      const x = db.pa[id]; if (x.driveId) driveCall({ action: 'trash', id: x.driveId }).catch(() => {}); del('pa', id);
+      const x = db.pa[id]; if (!paConfirmDel(x)) return;
+      if (x.driveId && !x.fromWorks) driveCall({ action: 'trash', id: x.driveId }).catch(() => {}); del('pa', id);
     };
   });
   document.querySelectorAll('[data-pa]').forEach(el => el.onclick = () => {
@@ -524,8 +531,8 @@ function bindPA() {
     $('#paClose').onclick = closeSheet;
     if ($('#paUnapprove')) $('#paUnapprove').onclick = () => { put('pa', { ...x, status: 'proposed' }); closeSheet(); };
     $('#paDel').onclick = () => {
-      if (!confirm('ลบรายการนี้? ไฟล์ใน Drive จะถูกย้ายไปถังขยะด้วย')) return;
-      if (x.driveId) driveCall({ action: 'trash', id: x.driveId }).catch(() => {});
+      if (!paConfirmDel(x)) return;
+      if (x.driveId && !x.fromWorks) driveCall({ action: 'trash', id: x.driveId }).catch(() => {});
       del('pa', x.id); closeSheet();
     };
   });
@@ -685,9 +692,9 @@ function renderWorks() {
       <label class="f">เข้าผลงาน/กิจกรรม<select id="wkTarget"><option value="">ยังไม่ระบุ (ให้ Claude จัด / รูปใช้วันที่ถ่าย)</option>${opts.map(w => `<option value="${w.id}" ${wkTarget === w.id ? 'selected' : ''}>${esc(w.title)} (${esc(thDate(w.date || todayISO(), false))} ${schoolYear(w.date)})</option>`).join('')}</select></label>
       <label class="f">หมายเหตุถึง Claude (ไม่ใส่ก็ได้)<input id="wkNote" value="${esc(wkNote)}" placeholder="เช่น โครงงาน N(S) แข่งระดับเขต"></label>
       <div class="row">
-        <label class="btn primary ${ready ? '' : 'dis'}">📜 เกียรติบัตร<input type="file" id="wkCert" accept="application/pdf,image/*" multiple hidden></label>
-        <label class="btn ${ready ? '' : 'dis'}">📄 ตัวงาน/เอกสาร<input type="file" id="wkDoc" multiple hidden></label>
-        <label class="btn ${ready ? '' : 'dis'}">📷 รูปกิจกรรม<input type="file" id="wkPhoto" accept="image/*" multiple hidden></label>
+        <label class="btn primary ${ready ? '' : 'dis'}">📜 เกียรติบัตร<input type="file" id="wkCert" accept="application/pdf,image/*" multiple hidden ${ready ? '' : 'disabled'}></label>
+        <label class="btn ${ready ? '' : 'dis'}">📄 ตัวงาน/เอกสาร<input type="file" id="wkDoc" multiple hidden ${ready ? '' : 'disabled'}></label>
+        <label class="btn ${ready ? '' : 'dis'}">📷 รูปกิจกรรม<input type="file" id="wkPhoto" accept="image/*" multiple hidden ${ready ? '' : 'disabled'}></label>
         <button class="btn ghost" id="wkNew">+ สร้างกิจกรรม</button>
       </div>
       <div id="wkUp">${wkUploadsHTML()}</div>
@@ -757,7 +764,7 @@ function wkSendPA(ids, ask = true) {
   list.forEach(w => {
     const fs = wkFilesOf(w.id).filter(f => f.status === 'filed'), pick = [...fs.filter(f => f.role !== 'photo'), ...fs.filter(f => f.role === 'photo').slice(0, 8)];
     const note = `คลังผลงาน: ${w.title}${w.level ? ' ระดับ' + w.level : ''}${w.award ? ' ' + w.award : ''}`;
-    pick.forEach(f => { put('pa', { id: uid(), kind: 'file', name: f.name, mime: f.mime, size: f.size, driveId: f.driveId, url: f.url, note, fromWorks: w.id, status: 'queued', stds: [], date: w.date || todayISO(), createdAt: Date.now() }, true); n++; });
+    pick.forEach(f => { put('pa', { id: uid(), kind: 'file', name: f.name, mime: f.mime, size: f.size, driveId: f.driveId, url: f.url, thumbId: f.thumbId || null, note, fromWorks: w.id, status: 'queued', stds: [], date: w.date || todayISO(), createdAt: Date.now() }, true); n++; });
     put('works', { ...w, paSent: Date.now() }, true);
   });
   wkSel.clear(); wkPick = false; render();
@@ -861,7 +868,7 @@ function itemHTML(it, opts = {}) {
   const cls = [it.done ? 'done' : '', it.skip ? 'skip' : ''].join(' ');
   const subsDone = (it.subs || []).filter(x => x.done).length;
   return `<div class="item ${cls}">
-    <div class="time">${it.time ? `<b>${it.time}</b>${it.end ? it.end : ''}` : (opts.overdue ? `<span style="color:var(--now)">ค้าง<br>${daysBetween(it.t.date, todayISO())} วัน</span>` : '')}</div>
+    <div class="time">${it.time ? `<b>${it.time}</b>${it.end ? it.end : ''}` : (opts.overdue ? `<span style="color:var(--now)">ค้าง<br>${daysBetween(it.t.date, todayISO())} วัน</span><button class="btn sm" data-today="${it.id}" style="margin-top:3px;padding:0 6px" title="ย้ายมาทำวันนี้">วันนี้</button>` : '')}</div>
     <div class="rail" style="background:${c.color}"></div>
     <div class="main" data-open="${it.kind}:${it.id}">
       <div class="title">${it.important ? '<span class="star">⚑</span> ' : ''}${esc(it.title)}</div>
@@ -901,7 +908,7 @@ function renderDay() {
     <form class="quick" id="quick"><input id="qIn" placeholder="+ เพิ่มงาน เช่น ประชุม 13:00 พรุ่งนี้" autocomplete="off"><button class="btn primary">เพิ่ม</button></form>
     <div class="qhint">พิมพ์วัน/เวลาต่อท้ายได้ เช่น พรุ่งนี้, ศุกร์, 20 พ.ย., 13:00 · ! = สำคัญ · #หมวด</div>
     ${isToday && isStandalone() && badgeState() === 'default' && !localStorage.getItem('today-badge-dismiss') ? `<div class="ext" style="cursor:pointer" id="badgeBanner"><span class="ic">🔴</span><span class="t">แสดงจำนวนงานเป็นเลขแดงบนไอคอนแอป<small>แตะแล้วกด "อนุญาต" (iPhone ต้องอนุญาตการแจ้งเตือนก่อน ตัวเลขถึงจะขึ้น)</small></span><button class="btn sm ghost" id="badgeX" aria-label="ปิด">✕</button></div>` : ''}
-    ${od.length ? `<h2 style="color:var(--now)">ค้างจากวันก่อน <span class="cnt">${od.length}</span></h2>${od.map(it => itemHTML(it, { overdue: true })).join('')}` : ''}
+    ${od.length ? `<h2 style="color:var(--now)">ค้างจากวันก่อน <span class="cnt">${od.length}</span><span class="grow"></span>${od.length > 1 ? '<button class="btn sm" id="odAll">ย้ายมาวันนี้ทั้งหมด</button>' : ''}</h2>${od.map(it => itemHTML(it, { overdue: true })).join('')}` : ''}
     ${timed.length ? `<h2>ตามเวลา <span class="cnt">${timed.filter(x => x.done).length}/${timed.filter(x => !x.skip).length}</span></h2><div class="timeline">${timedHTML}</div>` : ''}
     ${untimed.length ? `<h2>ไม่ระบุเวลา <span class="cnt">${untimed.filter(x => x.done).length}/${untimed.length}</span></h2>${untimed.map(it => itemHTML(it)).join('')}` : ''}
     ${!list.length && !od.length ? `<div class="empty">${isToday ? 'วันนี้ยังไม่มีงาน พิมพ์ในช่องด้านบนเพื่อเพิ่ม' : 'วันนี้ว่าง'}</div>` : ''}
@@ -925,13 +932,20 @@ function renderWeek() {
         ${all.map(x => `<div class="wi ${x.done ? 'done' : ''}" style="border-color:${cat(x.cat).color}">${x.time ? `<b>${x.time}</b> ` : ''}${esc(x.title)}</div>`).join('') || '<div class="hint">ว่าง</div>'}</div>`;
     }).join('')}</div>`;
 }
+let taskQ = '';
 function renderInbox() {
   currentItems = {};
-  const list = remember(inboxTasks().map(x => ({ kind: 'task', id: x.id, t: x, title: x.title, cat: x.cat, important: x.important, done: !!x.done, subs: x.subs || [] })));
+  const toIt = x => ({ kind: 'task', id: x.id, t: x, title: x.title, cat: x.cat, important: x.important, done: !!x.done, subs: x.subs || [] });
+  const list = remember(inboxTasks().map(toIt));
+  const q = taskQ.trim().toLowerCase();
+  const found = q ? remember(Object.values(db.tasks).filter(t => [t.title, t.note, ...(t.subs || []).map(x => x.t)].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => (b.date || '9999').localeCompare(a.date || '9999')).slice(0, 60).map(x => ({ ...toIt(x), label: x.date ? '📅 ' + thDate(x.date) + ' ' + (+x.date.slice(0, 4) + 543) : '📥 กล่องงาน' }))) : [];
   return `
     <div class="daynav"><div class="lbl"><b>กล่องงาน</b><span>งานที่ยังไม่กำหนดวัน ว่างเมื่อไหร่ค่อยย้ายลงวัน</span></div></div>
+    <input id="tkQ" value="${esc(taskQ)}" placeholder="🔍 ค้นหางานทุกวัน (ชื่องาน โน้ต งานย่อย)" style="width:100%;font-size:21px;border:1.5px solid var(--line);border-radius:12px;padding:4px 12px;margin-bottom:6px">
+    ${q ? `<h2>ผลการค้นหา <span class="cnt">${found.length}${found.length === 60 ? '+' : ''}</span></h2>${found.map(it => itemHTML(it)).join('') || '<div class="empty">ไม่พบงาน</div>'}` : `
     <form class="quick" id="quick"><input id="qIn" placeholder="+ จดงานไว้ก่อน" autocomplete="off"><button class="btn primary">เพิ่ม</button></form>
-    ${list.length ? list.map(it => itemHTML(it).replace('<div class="time"></div>', `<div class="time"><button class="btn sm" data-today="${it.id}">วันนี้</button></div>`)).join('') : '<div class="empty">กล่องงานว่าง</div>'}`;
+    ${list.length ? list.map(it => itemHTML(it).replace('<div class="time"></div>', `<div class="time"><button class="btn sm" data-today="${it.id}">วันนี้</button></div>`)).join('') : '<div class="empty">กล่องงานว่าง</div>'}`}`;
 }
 function renderTT() {
   const S = db.settings, t = todayISO();
@@ -971,8 +985,10 @@ function bind() {
   document.querySelectorAll('[data-goday]').forEach(b => b.onclick = () => { viewDate = b.dataset.goday; tab = 'day'; render(); });
   document.querySelectorAll('[data-check]').forEach(b => b.onclick = e => { e.stopPropagation(); const it = currentItems[b.dataset.check]; if (it) toggleDone(it); });
   document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const it = currentItems[b.dataset.open]; if (!it) return; it.kind === 'task' ? showTaskForm(it.t) : showOccSheet(it); });
+  if ($('#odAll')) $('#odAll').onclick = () => { const l = overdueTasks(todayISO()); l.forEach(t => put('tasks', { ...t, date: todayISO() }, true)); render(); toast(`ย้าย ${l.length} งานมาวันนี้แล้ว`); };
   document.querySelectorAll('[data-today]').forEach(b => b.onclick = e => { e.stopPropagation(); const t = db.tasks[b.dataset.today]; put('tasks', { ...t, date: todayISO() }); toast('ย้ายไปวันนี้แล้ว'); });
   document.querySelectorAll('[data-cell]').forEach(c => c.onclick = () => { const [d, p] = c.dataset.cell.split(':').map(Number); showTTForm(d, p, c.dataset.rid); });
+  const tq = $('#tkQ'); if (tq) tq.oninput = () => { taskQ = tq.value; const p = tq.selectionStart; render(); const t2 = $('#tkQ'); t2.focus(); try { t2.setSelectionRange(p, p); } catch (e) {} };
   const q = $('#quick');
   if (q) { q.onsubmit = e => { e.preventDefault(); quickAdd(); }; q.querySelector('button').onclick = e => { e.preventDefault(); quickAdd(); }; $('#qIn').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); quickAdd(); } }; }
 }
@@ -1011,6 +1027,7 @@ function showTaskForm(t, newDate) {
       <label class="f grow">เริ่ม<input id="tTime" type="time" value="${t.time || ''}"></label>
       <label class="f grow">ถึง<input id="tEnd" type="time" value="${t.end || ''}"></label>
     </div>
+    <div class="chips" id="tQD">${[['วันนี้', 0], ['พรุ่งนี้', 1], ['มะรืน', 2], ['อีก 1 สัปดาห์', 7]].map(([n, k]) => `<span class="chip" data-qd="${k}">${n}</span>`).join('')}</div>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tNoDate" ${t.date ? '' : 'checked'}> ยังไม่กำหนดวัน (เก็บในกล่องงาน)</label>
     <div class="f" style="color:var(--mute);font-size:19px">หมวด</div><div class="chips" id="tCat">${catChips(catId)}</div>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tImp" ${t.important ? 'checked' : ''}> ⚑ งานสำคัญ (ปักไว้บน)</label>
@@ -1033,6 +1050,7 @@ function showTaskForm(t, newDate) {
   const drawDays = () => { if (!$('#tDays')) return; $('#tDays').innerHTML = DAY_CHIPS.map(d => `<span class="chip ${days.includes(d) ? 'on' : ''}" data-d="${d}">${TH_DAY[d]}</span>`).join('') + `<span class="chip" data-d="wk">จ–ศ</span><span class="chip" data-d="all">ทุกวัน</span>`;
     sh.querySelectorAll('#tDays .chip').forEach(c => c.onclick = () => { const v = c.dataset.d; days = v === 'wk' ? [1, 2, 3, 4, 5] : v === 'all' ? [0, 1, 2, 3, 4, 5, 6] : days.includes(+v) ? days.filter(x => x !== +v) : [...days, +v]; drawDays(); }); };
   drawSubs(); drawDays();
+  sh.querySelectorAll('#tQD .chip').forEach(c => c.onclick = () => { $('#tDate').value = addDays(todayISO(), +c.dataset.qd); $('#tNoDate').checked = false; });
   sh.querySelectorAll('#tCat .chip').forEach(c => c.onclick = () => { catId = c.dataset.cat; sh.querySelectorAll('#tCat .chip').forEach(x => x.classList.toggle('on', x === c)); });
   $('#tAddSub').onclick = e => { e.preventDefault(); const v = $('#tNewSub').value.trim(); if (!v) return; subs.push({ t: v, done: false }); $('#tNewSub').value = ''; drawSubs(); };
   $('#tNewSub').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#tAddSub').click(); } };
