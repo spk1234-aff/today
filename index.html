@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="app-ver" content="2026-11-29d">
+<meta name="app-ver" content="2026-11-29e">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3a2a78">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,7 +27,7 @@ header img{width:40px;height:40px;border-radius:10px;box-shadow:0 0 0 2px rgba(2
 header h1{font-size:30px;margin:0;flex:1;line-height:1.4;padding-top:4px}
 #sync{font-size:16px;white-space:nowrap;background:rgba(255,255,255,.12);border-radius:999px;padding:1px 12px}
 .iconbtn{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:12px;width:42px;height:40px;cursor:pointer;font-size:22px;display:grid;place-items:center}
-.tabs{display:flex;gap:2px;justify-content:center;margin-top:8px;overflow-x:auto}
+.tabs{display:flex;gap:2px;justify-content:flex-start;margin-top:8px;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button:first-child{margin-left:auto}.tabs button:last-child{margin-right:auto}
 .tabs button{border:0;background:transparent;color:rgba(255,255,255,.72);font-size:21px;padding:4px 16px 6px;border-radius:12px 12px 0 0;cursor:pointer;white-space:nowrap}
 .tabs button.on{background:var(--paper);color:var(--ink);font-weight:700}
 .tabs .badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:var(--now);color:#fff;font-size:15px;line-height:18px;margin-left:4px;vertical-align:2px}
@@ -850,6 +850,7 @@ function bindWorks() {
 let tab = 'day', viewDate = todayISO();
 function render() {
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  { const on = $('.tabs button.on'), nav = $('.tabs'); if (on && nav.scrollWidth > nav.clientWidth) { const l = on.offsetLeft - nav.offsetLeft, r = l + on.offsetWidth; if (l < nav.scrollLeft || r > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = l - 16; } }
   $('#btnAdd').style.display = tab === 'pa' || tab === 'works' ? 'none' : '';
   const t = todayISO();
   const pending = itemsOn(t).filter(x => !x.done && !x.skip).length + overdueTasks(t).length;
@@ -1427,26 +1428,30 @@ setInterval(() => { if (tab === 'day' && !$('#dlg').open && document.activeEleme
 window.__today = { db, render, works: { schoolYear, wkFolder, WK_CAT, WK_LEVEL, WK_QUEUE }, wkPull, importTimetable, parseQuick, put, del, driveCall, setDrive: async (url, key) => { await cloud.fs.setDoc(cloud.fs.doc(cloud.fsdb, 'users', cloud.uid, 'meta', 'drive'), { url, key }); driveCfg = { url, key }; render(); return 'ok'; } };
 </script>
 <script>
-/* ปุ่มอัปเดต: ถ้ามีเวอร์ชันใหม่บนเว็บ จะขึ้นปุ่มให้แตะเพื่อโหลดใหม่ */
+/* ปุ่มอัปเดต (แถบหัวแอป ข้างปุ่มตั้งค่า): แสดงตลอด แตะเพื่อตรวจหาเวอร์ชันใหม่ · มีเวอร์ชันใหม่ = ปุ่มสีเหลือง "อัปเดต" พร้อมจุดแดง แตะเพื่ออัปเดต */
 (function () {
-  const cur = document.querySelector('meta[name="app-ver"]')?.content; let shown = false;
-  async function check() {
-    if (shown || !navigator.onLine || !cur) return;
-    try {
-      const t = await (await fetch(location.pathname + '?ver=' + Date.now(), { cache: 'no-store' })).text();
-      const m = t.match(/<meta name="app-ver" content="([^"]+)"/);
-      if (m && m[1] !== cur) show();
-    } catch (e) {}
+  const cur = document.querySelector('meta[name="app-ver"]')?.content || ''; let has = false, busy = false;
+  const st = document.createElement('style');
+  st.textContent = '#btnUpd{position:relative}#btnUpd.has{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;background:#ffd966!important;color:#3a2b05!important;font-weight:700;animation:updPulse 1.6s ease-in-out infinite}#btnUpd .lbl{font-size:18px;margin-left:4px;white-space:nowrap;line-height:1}@media (min-width:600px){#btnUpd.has{width:auto!important;min-width:0;padding:0 12px!important}}@media (max-width:599px){#btnUpd.has .lbl{display:none}}#btnUpd .dot{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:#e03131;border:2px solid #fff}#btnUpd.spin .ic{display:inline-block;animation:updSpin 1s linear infinite}@keyframes updPulse{50%{box-shadow:0 0 0 6px rgba(255,217,102,.45)}}@keyframes updSpin{to{transform:rotate(360deg)}}#updTip{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 64px);z-index:400;background:#1d2433;color:#fff;border-radius:12px;padding:4px 14px;font-size:18px;box-shadow:0 8px 20px -8px rgba(0,0,0,.5)}';
+  document.head.appendChild(st);
+  const anchor = document.querySelector(window.UPD_ANCHOR || '#btnSettings');
+  const b = document.createElement('button'); b.type = 'button'; b.id = 'btnUpd';
+  if (anchor) { b.className = anchor.className || 'iconbtn'; anchor.parentNode.insertBefore(b, anchor); }
+  else { b.style.cssText = 'position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 10px);z-index:300;border:0;border-radius:999px;height:40px;min-width:40px;background:rgba(255,255,255,.9);box-shadow:0 4px 14px -6px rgba(0,0,0,.4);font:inherit;cursor:pointer'; document.body.appendChild(b); }
+  const draw = () => { b.classList.toggle('has', has); b.title = has ? 'มีเวอร์ชันใหม่ แตะเพื่ออัปเดต' : 'ตรวจหาอัปเดต (เวอร์ชัน ' + cur + ')'; b.setAttribute('aria-label', b.title);
+    b.innerHTML = '<span class="ic">🔄</span>' + (has ? '<span class="lbl">อัปเดต</span><span class="dot"></span>' : ''); };
+  const tip = t => { let el = document.getElementById('updTip'); if (!el) { el = document.createElement('div'); el.id = 'updTip'; document.body.appendChild(el); } el.textContent = t; clearTimeout(tip._t); tip._t = setTimeout(() => el.remove(), 2600); };
+  async function check(manual) {
+    if (busy || has || !cur) return; if (!navigator.onLine) { if (manual) tip('ออฟไลน์อยู่ ตรวจอัปเดตไม่ได้'); return; }
+    busy = true; if (manual) b.classList.add('spin');
+    try { const t = await (await fetch(location.pathname + '?ver=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/<meta name="app-ver" content="([^"]+)"/);
+      if (m && m[1] !== cur) { has = true; draw(); if (manual) tip('มีเวอร์ชันใหม่ แตะปุ่มสีเหลืองเพื่ออัปเดต'); } else if (manual) tip('✓ เป็นเวอร์ชันล่าสุดแล้ว (' + cur + ')');
+    } catch (e) { if (manual) tip('ตรวจอัปเดตไม่สำเร็จ ลองใหม่อีกครั้ง'); }
+    busy = false; b.classList.remove('spin');
   }
-  function show() {
-    shown = true;
-    const b = document.createElement('button');
-    b.textContent = '🔄 มีอัปเดตใหม่ แตะเพื่ออัปเดต';
-    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 70px);z-index:200;border:0;border-radius:999px;padding:6px 20px;font:inherit;font-size:21px;font-weight:700;background:#ffd966;color:#3a2b05;box-shadow:0 8px 20px -6px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap';
-    b.onclick = async () => { b.textContent = 'กำลังอัปเดต…'; try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch (e) {} location.reload(); };
-    document.body.appendChild(b);
-  }
-  setTimeout(check, 4000); setInterval(check, 30 * 60 * 1000);
+  b.onclick = async e => { e.stopPropagation(); if (!has) return check(true); b.innerHTML = '<span class="lbl">กำลังอัปเดต…</span>';
+    try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch (err) {} location.reload(); };
+  draw(); setTimeout(check, 3000); setInterval(check, 30 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 })();
 </script>
