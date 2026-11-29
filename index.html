@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="app-ver" content="2026-11-29b">
+<meta name="app-ver" content="2026-11-29c">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3a2a78">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -706,14 +706,16 @@ function renderWorks() {
         ${s ? '<div class="hint" style="color:var(--green)">เสนอจากวันที่ถ่าย</div>' : ''}</div>`; }).join('')}</div>` : ''}
 
     <div class="row" style="margin:14px 0 4px"><h2 style="margin:0" class="grow">ผลงานทั้งหมด <span class="cnt">${shown.length}</span></h2>
-      <button class="btn sm" id="wkPrint">🖨️ ทำเนียบผลงาน</button><button class="btn sm" id="wkXls">📊 Excel</button></div>
+      <button class="btn sm ${wkPick ? 'primary' : ''}" id="wkPickBtn">${wkPick ? 'ยกเลิกเลือก' : '☑ เลือกส่ง PA'}</button><button class="btn sm" id="wkPrint">🖨️ ทำเนียบผลงาน</button><button class="btn sm" id="wkXls">📊 Excel</button></div>
+    ${wkPick ? `<div class="pabox" style="flex-direction:row;align-items:center;position:sticky;top:0;z-index:3;margin-bottom:6px"><span class="grow">เลือกแล้ว <b>${wkSel.size}</b> ผลงาน</span><button class="btn green ${wkSel.size ? '' : 'dis'}" id="wkSendSel">📤 ส่งเข้า PA</button></div>` : ''}
     <div class="chips" style="margin-bottom:6px">${[['all', 'ทั้งหมด'], ...Object.entries(WK_CAT)].map(([k, t]) => `<span class="chip ${wkCat === k ? 'on' : ''}" data-wc="${k}">${t}</span>`).join('')}</div>
     <input id="wkQ" value="${esc(wkQ)}" placeholder="🔍 ค้นหา ชื่อผลงาน รางวัล หน่วยงาน" style="width:100%;font-size:21px;border:1.5px solid var(--line);border-radius:12px;padding:4px 12px;margin-bottom:6px">
     ${Object.keys(lv).length ? `<div class="hint">${WK_LEVEL.filter(l => lv[l]).map(l => `ระดับ${l} ${lv[l]}`).join(' · ')}</div>` : ''}
     ${years.length ? years.map(y => `<h2>ปีการศึกษา ${y}</h2>${shown.filter(w => schoolYear(w.date) === y).map(w => { const fs = wkFilesOf(w.id), nc = fs.filter(f => f.role !== 'photo').length, np = fs.length - nc;
       return `<div class="item"><div class="time" style="font-size:26px">${WK_ICON[w.cat] || '📌'}</div><div class="rail" style="background:#2f5bd3"></div>
         <div class="main" data-wo="${w.id}"><div class="title" style="font-size:21px">${esc(w.title)}</div>
-        <div class="sub">${w.level ? `<span class="tag" style="background:#2f5bd3">${esc(w.level)}</span>` : ''}${w.award ? esc(w.award) + ' · ' : ''}${w.date ? esc(thDate(w.date, false)) + ' · ' : ''}📜 ${nc} · 📷 ${np}${w.paSent ? ' · ส่ง PA แล้ว' : ''}</div></div></div>`; }).join('')}`).join('')
+        <div class="sub">${w.level ? `<span class="tag" style="background:#2f5bd3">${esc(w.level)}</span>` : ''}${w.award ? esc(w.award) + ' · ' : ''}${w.date ? esc(thDate(w.date, false)) + ' · ' : ''}📜 ${nc} · 📷 ${np}</div></div>
+        ${wkPick ? `<button class="check" data-wsel="${w.id}" style="${wkSel.has(w.id) ? 'background:var(--green);border-color:var(--green)' : ''}" aria-label="เลือก"></button>` : `<button class="btn sm ${w.paSent ? 'ghost' : 'green'}" data-wpa="${w.id}" style="align-self:center">${w.paSent ? '✓ PA' : '📤 PA'}</button>`}</div>`; }).join('')}`).join('')
       : '<div class="empty">ยังไม่มีผลงาน</div>'}`;
 }
 function wkOpen(id) {
@@ -741,13 +743,7 @@ function wkOpen(id) {
       try { await driveCall({ action: 'move', id: f.driveId, path: WK_QUEUE }); } catch (e) {}
       put('wfiles', { ...f, workId: null, status: 'queued' }); draw();
     });
-    $('#woPA').onclick = () => {
-      const pick = [...docs, ...photos.slice(0, 8)]; if (!pick.length) { toast('ยังไม่มีไฟล์'); return; }
-      if (!confirm(`ส่ง ${pick.length} ไฟล์เข้าคิว "ส่งงาน PA"? (ไฟล์ยังอยู่ในคลังเหมือนเดิม)`)) return;
-      const note = `คลังผลงาน: ${w.title}${w.level ? ' ระดับ' + w.level : ''}${w.award ? ' ' + w.award : ''}`;
-      pick.forEach(f => put('pa', { id: uid(), kind: 'file', name: f.name, mime: f.mime, size: f.size, driveId: f.driveId, url: f.url, note, fromWorks: w.id, status: 'queued', stds: [], date: w.date || todayISO(), createdAt: Date.now() }, true));
-      put('works', { ...w, paSent: Date.now() }, true); toast('ส่งเข้าคิว PA แล้ว'); render(); draw();
-    };
+    $('#woPA').onclick = () => { closeSheet(); wkSendPA([id]); };
     $('#woDel').onclick = async () => {
       if (!confirm(`ลบผลงาน "${w.title}"? ไฟล์ทั้งหมดจะกลับไปรอจัด (ไม่ถูกลบจาก Drive)`)) return;
       for (const f of fs) { try { await driveCall({ action: 'move', id: f.driveId, path: WK_QUEUE }); } catch (e) {} put('wfiles', { ...f, workId: null, status: 'queued' }, true); }
@@ -756,6 +752,22 @@ function wkOpen(id) {
   };
   draw();
 }
+function wkSendPA(ids, ask = true) {
+  const list = ids.map(id => db.works[id]).filter(Boolean); let n = 0;
+  list.forEach(w => {
+    const fs = wkFilesOf(w.id).filter(f => f.status === 'filed'), pick = [...fs.filter(f => f.role !== 'photo'), ...fs.filter(f => f.role === 'photo').slice(0, 8)];
+    const note = `คลังผลงาน: ${w.title}${w.level ? ' ระดับ' + w.level : ''}${w.award ? ' ' + w.award : ''}`;
+    pick.forEach(f => { put('pa', { id: uid(), kind: 'file', name: f.name, mime: f.mime, size: f.size, driveId: f.driveId, url: f.url, note, fromWorks: w.id, status: 'queued', stds: [], date: w.date || todayISO(), createdAt: Date.now() }, true); n++; });
+    put('works', { ...w, paSent: Date.now() }, true);
+  });
+  wkSel.clear(); wkPick = false; render();
+  if (!n) { toast('ไม่มีไฟล์ให้ส่ง'); return; }
+  if (ask && confirm(`ส่ง ${list.length} ผลงาน (${n} ไฟล์) เข้าคิว PA แล้ว\n\nให้ Claude จัดแฟ้มเลยไหม?`)) {
+    try { navigator.clipboard.writeText('จัดแฟ้ม PA'); } catch (e) {}
+    window.open('https://claude.ai/new?q=' + encodeURIComponent('จัดแฟ้ม PA'), '_blank');
+  }
+}
+let wkSel = new Set(), wkPick = false;
 function wkNewForm() {
   const w = { id: uid(), title: '', cat: 'activity', level: '', award: '', org: '', date: todayISO(), note: '', status: 'ok', createdAt: Date.now() };
   openSheet(`<h3>สร้างกิจกรรม/ผลงาน</h3>${wkFormHTML(w)}<div class="row"><button class="btn primary" id="wnSave">สร้าง</button><span class="grow"></span><button class="btn ghost" id="wnClose">ยกเลิก</button></div>`);
@@ -803,7 +815,11 @@ function bindWorks() {
   };
   document.querySelectorAll('[data-wc]').forEach(c => c.onclick = () => { wkCat = c.dataset.wc; render(); });
   const qi = $('#wkQ'); if (qi) { qi.oninput = () => { wkQ = qi.value; const s = qi.selectionStart; render(); const q2 = $('#wkQ'); q2.focus(); try { q2.setSelectionRange(s, s); } catch (e) {} }; }
-  document.querySelectorAll('[data-wo]').forEach(el => el.onclick = () => wkOpen(el.dataset.wo));
+  document.querySelectorAll('[data-wo]').forEach(el => el.onclick = () => wkPick ? (wkSel.has(el.dataset.wo) ? wkSel.delete(el.dataset.wo) : wkSel.add(el.dataset.wo), render()) : wkOpen(el.dataset.wo));
+  document.querySelectorAll('[data-wsel]').forEach(b => b.onclick = () => { const k = b.dataset.wsel; wkSel.has(k) ? wkSel.delete(k) : wkSel.add(k); render(); });
+  document.querySelectorAll('[data-wpa]').forEach(b => b.onclick = () => { const w = db.works[b.dataset.wpa]; if (w.paSent && !confirm(`"${w.title}" เคยส่งเข้า PA แล้ว ส่งซ้ำไหม?`)) return; wkSendPA([w.id]); });
+  if ($('#wkPickBtn')) $('#wkPickBtn').onclick = () => { wkPick = !wkPick; wkSel.clear(); render(); };
+  if ($('#wkSendSel')) $('#wkSendSel').onclick = () => wkSendPA([...wkSel]);
   document.querySelectorAll('[data-as]').forEach(s => s.onchange = () => { if (s.value) { s.disabled = true; wkAssign(s.dataset.as, s.value); } });
   if ($('#wkSugAll')) $('#wkSugAll').onclick = async () => {
     const list = Object.values(db.wfiles).filter(f => f.role === 'photo' && !f.workId).map(f => [f, wkSuggest(f)]).filter(x => x[1]);
