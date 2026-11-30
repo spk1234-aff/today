@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="app-ver" content="1.1.0">
+<meta name="theme-color" content="#1d3f8f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="English">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Sir'Earth English</title>
+<style>
+/* VOICE: friendly tutor, calm and encouraging, clear Thai explanations
+   IDEA: a teacher's study notebook with a road from A1 to B2
+   PICTURE: CEFR road map on home showing where the learner stands
+   COLOUR and TYPE: ink blue ground, white paper, highlighter yellow, coral for mistakes; TH Sarabun New
+   LAYOUT: header bar, home = road + next lesson + course list; lesson = one reading column */
+@font-face{font-family:"TH Sarabun New";src:url(fonts/thsarabunnew-webfont.ttf) format("truetype");font-weight:400}
+@font-face{font-family:"TH Sarabun New";src:url(fonts/thsarabunnew_bold-webfont.ttf) format("truetype");font-weight:700}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1526);--paper:light-dark(#f3f6fc,#18213a);--ink:light-dark(#14213d,#e8ecf6);--soft:light-dark(#55607a,#a9b3cc);--blue:light-dark(#1d3f8f,#8fb0ff);--band:#1d3f8f;--hi:#ffd23f;--bad:#d9472f;--ok:#1f8a5b;--line:light-dark(#dbe2f0,#2a3656)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:21px/1.5 "TH Sarabun New",sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--band);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) max(4vw,12px,env(safe-area-inset-right)) 8px max(4vw,12px,env(safe-area-inset-left))}
+#sync{font-size:17px;opacity:.9;white-space:nowrap}
+.rec{background:var(--paper);color:var(--ink)}.rec.on{background:var(--bad);color:#fff}
+header h1{font-size:26px;margin:0;flex:1;cursor:pointer;white-space:nowrap}
+header h1 small{font-weight:400;opacity:.8;font-size:19px}
+.hb{position:relative;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:10px;min-width:44px;height:44px;padding:0 12px;cursor:pointer;font-size:19px}
+.hb.new{background:var(--hi);color:#14213d;font-weight:700}
+.hb.new::after{content:"";position:absolute;top:5px;right:5px;width:10px;height:10px;border-radius:50%;background:var(--bad)}
+main{max-width:860px;margin:0 auto;padding:18px max(4vw,14px) 60px}
+.hero{background:var(--band);color:#fff;margin:-18px calc(-1*max(4vw,14px)) 18px;padding:18px max(4vw,14px) 22px}
+.hero h2{font-size:38px;line-height:1.05;margin:0 0 4px}
+.hero p{margin:0;opacity:.9}
+.road{width:100%;height:auto;display:block;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.stat{background:var(--paper);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font-size:34px;line-height:1;color:var(--blue)}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:4px 18px;border-radius:12px;border:2px solid var(--blue);background:var(--blue);color:light-dark(#fff,#0f1526);font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--blue)}
+.btn:focus-visible,.hb:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+h2{font-size:32px;line-height:1.1;margin:22px 0 8px}
+h3{font-size:26px;margin:22px 0 6px;color:var(--blue)}
+.unit{border-top:2px solid var(--line);padding:10px 0}
+.unit h3{margin:4px 0}
+.ls{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;cursor:pointer;border:0;background:none;width:100%;text-align:left}
+.ls:hover{background:var(--paper)}
+.ls .n{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--paper);font-weight:700}
+.ls.done .n{background:var(--ok);color:#fff}
+.ls .t{flex:1}.ls .t small{display:block;color:var(--soft);font-size:18px}
+.lock{color:var(--soft);padding:4px 10px;font-size:19px}
+.box{background:var(--paper);border-radius:14px;padding:12px 16px;margin:10px 0}
+.hl{background:linear-gradient(transparent 55%,rgba(255,210,63,.6) 55%)}
+table{border-collapse:collapse;width:100%;margin:8px 0}
+td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--soft);font-weight:700}
+.say{border:0;background:var(--hi);color:#14213d;border-radius:50%;width:38px;height:38px;cursor:pointer;flex:none;font-size:17px}
+.ex-row{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.ex-row .en{font-weight:700}.ex-row .th{color:var(--soft)}
+.bad{color:var(--bad)}.ok{color:var(--ok)}
+.q{padding:12px 0;border-bottom:1px solid var(--line)}
+.q .qt{font-weight:700}
+.q input[type=text]{width:100%;max-width:520px;min-height:46px;font-size:21px;padding:4px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.opt{min-height:44px;padding:4px 14px;border-radius:10px;border:2px solid var(--line);background:var(--bg);cursor:pointer}
+.opt.sel{border-color:var(--blue);background:var(--paper)}
+.fb{margin-top:6px;font-size:19px}
+textarea{width:100%;min-height:180px;font-size:21px;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+.card{background:var(--paper);border-radius:18px;padding:30px 16px;text-align:center;min-height:240px;display:flex;flex-direction:column;justify-content:center;gap:8px;cursor:pointer}
+.card .w{font-size:48px;font-weight:700;line-height:1.1}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:8px 0 4px;padding-bottom:4px}
+.tabs button{flex:none;min-height:44px;border-radius:22px;border:2px solid var(--line);background:var(--bg);padding:0 14px;cursor:pointer}
+.tabs button.on{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0f1526);font-weight:700}
+.score{font-size:30px;font-weight:700}
+dialog{border:0;border-radius:16px;max-width:520px;width:92vw;background:var(--bg);color:var(--ink);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+footer{text-align:center;color:var(--soft);font-size:17px;padding:20px 10px 30px;border-top:1px solid var(--line)}
+@media(max-width:600px){.hero h2{font-size:32px}.stat b{font-size:28px}header h1 small{display:none}}
+@media(prefers-reduced-motion:no-preference){.pin{transition:transform .6s ease}}
+</style>
+</head>
+<body>
+<header>
+<h1 id="homeBtn">Sir'Earth English <small>· สู่ B2</small></h1>
+<span id="sync"></span>
+<button class="hb" id="setBtn" title="ตั้งค่า">⚙</button>
+</header>
+<main id="app"><p>กำลังโหลดบทเรียน…</p></main>
+<footer>พัฒนาระบบโดย นายศาสตราวุฒิ อาชนะชัย · โรงเรียนโซ่พิสัยพิทยาคม</footer>
+<dialog id="dlg"></dialog>
+<script>
+{
+const APP_VERSION=document.querySelector('meta[name="app-ver"]').content;
+const CHANGELOG=["1.1.0 — เพิ่มหน่วยที่ 2 (Past Simple), ติดตั้งเป็นแอปบน iPad/มือถือได้, ซิงก์ข้ามเครื่อง, อัดเสียงฝึกพูด, สำรองลง Google Drive","1.0.0 — เปิดใช้งาน: หน่วยที่ 1 (6 บทเรียน + แบบทดสอบทบทวน), บัตรคำศัพท์, ฝึกฟัง/พูดตาม, งานเขียนส่งให้ Claude ตรวจ"];
+const PLAN=[
+["หน่วยที่ 2 · A1→A2","Past Simple: เล่าเรื่องที่ผ่านมา (was/were, กริยาช่องที่ 2)"],
+["หน่วยที่ 3 · A2","อนาคตและแผนงาน (will, be going to) และการนัดหมาย"],
+["หน่วยที่ 4 · A2","อีเมลและข้อความในที่ทำงาน การอ่านประกาศ"],
+["หน่วยที่ 5 · A2→B1","Present Continuous, Present Perfect และประสบการณ์"],
+["หน่วยที่ 6 · B1","การเปรียบเทียบ การแสดงความคิดเห็น และการให้เหตุผล"],
+["หน่วยที่ 7 · B1","Modal verbs, ประโยคเงื่อนไข และการเขียนย่อหน้า"],
+["หน่วยที่ 8 · B1→B2","Passive voice, relative clauses และการอ่านบทความ"],
+["หน่วยที่ 9 · B2","ฝึกข้อสอบรูปแบบ TEC-W ครบ 4 ทักษะ"]
+];
+const UNITS=[{title:"หน่วยที่ 1 · A1 · ตัวฉันและโรงเรียน (Me & My School)",desc:"พื้นฐานประโยค: to be, Present Simple, There is/are, can, คำถาม Wh-, การแนะนำตัว",lessons:[
+{id:1,title:"Verb to be",th:"am / is / are — เป็น อยู่ คือ",goal:"บอกได้ว่าตัวเองเป็นใคร ทำงานอะไร รู้สึกอย่างไร อยู่ที่ไหน และถามข้อมูลเหล่านี้จากผู้อื่นได้",
+learn:`<h3>1. Verb to be คืออะไร</h3><p>Verb to be แปลว่า "เป็น / อยู่ / คือ" ใช้เชื่อม<b>ประธาน</b>กับคำที่บอกว่าประธาน<span class="hl">เป็นอะไร เป็นอย่างไร หรืออยู่ที่ไหน</span></p>
+<table class="stack"><thead><tr><th>ใช้บอก</th><th>ตัวอย่าง</th><th>แปล</th></tr></thead><tbody>
+<tr><td>อาชีพ / สถานะ</td><td>I <b>am</b> a teacher.</td><td>ฉันเป็นครู</td></tr>
+<tr><td>ลักษณะ / ความรู้สึก</td><td>She <b>is</b> happy.</td><td>เธอมีความสุข</td></tr>
+<tr><td>สถานที่</td><td>They <b>are</b> in the classroom.</td><td>พวกเขาอยู่ในห้องเรียน</td></tr>
+<tr><td>อายุ</td><td>I <b>am</b> 30 years old.</td><td>ฉันอายุ 30 ปี</td></tr></tbody></table>
+<h3>2. ประธานไหนใช้ am / is / are</h3>
+<table><thead><tr><th>ประธาน</th><th>to be</th><th>รูปย่อ</th></tr></thead><tbody>
+<tr><td>I</td><td><b>am</b></td><td>I'm</td></tr>
+<tr><td>He / She / It และนามเอกพจน์ (my school, Somchai)</td><td><b>is</b></td><td>he's, she's, it's</td></tr>
+<tr><td>You / We / They และนามพหูพจน์ (the students)</td><td><b>are</b></td><td>you're, we're, they're</td></tr></tbody></table>
+<div class="box">💡 วิธีจำ: <b>I → am</b> · คนเดียวหรือสิ่งเดียว → <b>is</b> · หลายคน หลายสิ่ง และ <b>you</b> → <b>are</b></div>
+<h3>3. ประโยค 3 แบบ</h3>
+<p><b>(1) บอกเล่า:</b> ประธาน + to be + …<br>I am a math teacher. · My school is in Bueng Kan.</p>
+<p><b>(2) ปฏิเสธ:</b> เติม <b>not</b> หลัง to be<br>I'm not tired. · He <b>isn't</b> late. · They <b>aren't</b> here.</p>
+<p><b>(3) คำถาม:</b> ย้าย to be ไปไว้หน้าประธาน<br>You are a teacher. → <b>Are you</b> a teacher?<br>ตอบสั้น: Yes, I <b>am</b>. / No, I'<b>m not</b>.</p>
+<div class="box">⚠️ คำตอบสั้นแบบ Yes ห้ามใช้รูปย่อ เช่น ห้ามตอบว่า "Yes, I'm."</div>
+<h3>4. การออกเสียง</h3><p><b>I'm</b> = "อายม์" (พูดติดกัน) · <b>isn't</b> = "อิ๊ซ-ซึ่นท์" · <b>aren't</b> = "อาร์นท์"<br>เวลาพูดควรใช้รูปย่อ จะฟังเป็นธรรมชาติกว่า และช่วยในข้อสอบส่วนพูด</p>`,
+mistakes:[["I teacher.","I am a teacher.","ภาษาไทยพูด 'ฉันครู' ได้ แต่ภาษาอังกฤษต้องมี to be"],["She very busy.","She is very busy.","ก่อนคำคุณศัพท์ต้องมี to be"],["I am teacher.","I am a teacher.","อาชีพเอกพจน์ต้องมี a / an"],["The students is here.","The students are here.","students เป็นพหูพจน์ ใช้ are"],["I am agree.","I agree.","agree เป็นกริยาอยู่แล้ว ไม่ต้องใช้ to be"]],
+examples:[["I am a math teacher.","ฉันเป็นครูคณิตศาสตร์"],["My school is in Bueng Kan.","โรงเรียนของฉันอยู่ที่บึงกาฬ"],["The students are in the classroom.","นักเรียนอยู่ในห้องเรียน"],["I'm not tired today.","วันนี้ฉันไม่เหนื่อย"],["Are you busy now?","ตอนนี้คุณยุ่งไหม"],["Yes, I am.","ใช่ ฉันยุ่ง"]],
+dialogue:[["A","Hello. I'm Sattrawut. I'm a math teacher."],["B","Nice to meet you. I'm Anna. Are you from Bangkok?"],["A","No, I'm not. I'm from Bueng Kan."],["B","Is your school big?"],["A","Yes, it is. There are about two thousand students."],["B","Wow! Are you busy every day?"],["A","Yes, I am. But I'm happy."]],
+shadow:["I'm a math teacher.","My school is in Bueng Kan.","My students are friendly.","I'm not tired.","Are you a teacher?","Yes, I am."],
+vocab:[["teacher","ครู","I am a teacher."],["student","นักเรียน","She is a student."],["school","โรงเรียน","My school is big."],["class","ชั้นเรียน, คาบเรียน","My class is at 9."],["subject","วิชา","Math is my subject."],["math","คณิตศาสตร์","I teach math."],["friendly","เป็นมิตร","They are friendly."],["busy","ยุ่ง","I am busy."],["tired","เหนื่อย","He is tired."],["happy","มีความสุข","We are happy."]],
+ex:[{t:"fill",q:"I ___ 30 years old.",a:["am"]},{t:"fill",q:"My colleagues ___ very friendly.",a:["are"]},{t:"fill",q:"The library ___ on the first floor.",a:["is"]},{t:"mc",q:"Math ___ not difficult.",o:["am","is","are"],a:1},{t:"mc",q:"___ you busy now?",o:["Is","Am","Are"],a:2},{t:"mc",q:"Are you a teacher? – Yes, ___",o:["I'm.","I am.","I is."],a:1,why:"คำตอบสั้นแบบ Yes ห้ามย่อ"},{t:"fix",q:"I am teacher.",a:["I am a teacher."]},{t:"fix",q:"My students is very smart.",a:["My students are very smart."]},{t:"tr",q:"นักเรียนไม่ได้อยู่ในห้องเรียน",a:["The students are not in the classroom.","Students are not in the classroom."]},{t:"listen",say:"She is a math teacher.",a:["She is a math teacher."]},{t:"listen",say:"We are not tired.",a:["We are not tired."]}],
+write:"เขียนเกี่ยวกับตัวเอง <b>5 ประโยค</b> ทุกประโยคต้องมี am / is / are เช่น ชื่อ อาชีพ โรงเรียนอยู่ที่ไหน นักเรียนเป็นอย่างไร วันนี้รู้สึกอย่างไร"},
+
+{id:2,title:"Present Simple",th:"กิจวัตรและความจริงทั่วไป",goal:"เล่ากิจวัตรประจำวันของตัวเองและผู้อื่นได้ ใช้ do / does ในประโยคปฏิเสธและคำถามได้ถูกต้อง",
+learn:`<h3>1. ใช้เมื่อไร</h3><p>ใช้พูดถึง<span class="hl">สิ่งที่ทำเป็นประจำ</span> นิสัย และความจริงทั่วไป เช่น I teach math. (ฉันสอนคณิต — ทำเป็นประจำ)</p>
+<h3>2. โครงสร้าง</h3><table><thead><tr><th>ประธาน</th><th>กริยา</th><th>ตัวอย่าง</th></tr></thead><tbody>
+<tr><td>I / You / We / They</td><td>กริยาช่อง 1 (ไม่เติม)</td><td>I <b>teach</b> math.</td></tr>
+<tr><td>He / She / It</td><td>กริยา + <b>s / es</b></td><td>She <b>teaches</b> science.</td></tr></tbody></table>
+<h3>3. หลักเติม s / es</h3><table class="stack"><thead><tr><th>กริยาลงท้าย</th><th>วิธีเติม</th><th>ตัวอย่าง</th></tr></thead><tbody>
+<tr><td>ทั่วไป</td><td>+ s</td><td>work → works, start → starts</td></tr>
+<tr><td>s, sh, ch, x, o</td><td>+ es</td><td>teach → teaches, go → goes, watch → watches</td></tr>
+<tr><td>พยัญชนะ + y</td><td>เปลี่ยน y เป็น i + es</td><td>study → studies</td></tr>
+<tr><td>พิเศษ</td><td>have → <b>has</b></td><td>He has a car.</td></tr></tbody></table>
+<h3>4. ปฏิเสธและคำถามใช้ do / does</h3>
+<p><b>ปฏิเสธ:</b> I <b>don't</b> teach. · She <b>doesn't</b> teach. (หลัง doesn't กริยา<b>ไม่เติม s</b>)<br>
+<b>คำถาม:</b> <b>Do</b> you teach? · <b>Does</b> she teach? → Yes, she does. / No, she doesn't.</p>
+<h3>5. คำบอกความถี่</h3><p>always (เสมอ) › usually (ปกติ) › often (บ่อย) › sometimes (บางครั้ง) › never (ไม่เคย)<br>วาง<b>หน้ากริยาแท้</b>: I <b>usually</b> go home at 5. แต่วาง<b>หลัง to be</b>: I am <b>always</b> busy.</p>`,
+mistakes:[["He teach math.","He teaches math.","ประธานเอกพจน์บุรุษที่ 3 ต้องเติม s"],["She doesn't likes coffee.","She doesn't like coffee.","หลัง doesn't กริยาไม่เติม s"],["Does he teaches?","Does he teach?","หลัง Does กริยาไม่เติม s"],["I am go to school.","I go to school.","ไม่ใช้ am คู่กับกริยาแท้"],["I go always to school.","I always go to school.","คำบอกความถี่อยู่หน้ากริยาแท้"]],
+examples:[["I wake up at five thirty every day.","ฉันตื่นนอนตอนตีห้าครึ่งทุกวัน"],["School starts at eight o'clock.","โรงเรียนเริ่มแปดโมง"],["My colleague teaches science.","เพื่อนร่วมงานของฉันสอนวิทยาศาสตร์"],["I usually check homework after school.","ปกติฉันตรวจการบ้านหลังเลิกเรียน"],["She doesn't drink coffee.","เธอไม่ดื่มกาแฟ"],["Do you teach on Monday?","คุณสอนวันจันทร์ไหม"]],
+dialogue:[["A","What time do you wake up?"],["B","I usually wake up at five thirty."],["A","Do you go to school by car?"],["B","Yes, I do. School starts at eight."],["A","What do you do after school?"],["B","I check homework and grade tests. I go home at five."]],
+shadow:["I wake up at five thirty.","I go to school by car.","I teach four classes a day.","She teaches science.","He doesn't like coffee.","Do you check homework every day?"],
+vocab:[["teach","สอน","I teach math."],["wake up","ตื่นนอน","I wake up at 5."],["go","ไป","We go to school."],["start","เริ่ม","Class starts at 8."],["finish","เสร็จ, จบ","School finishes at 4."],["eat","กิน","We eat lunch at noon."],["check","ตรวจ","I check homework."],["grade","ให้คะแนน","I grade tests."],["every day","ทุกวัน","I read every day."],["usually","โดยปกติ","I usually walk."]],
+ex:[{t:"fill",q:"I ___ (wake up) at 5 a.m.",a:["wake up"]},{t:"fill",q:"School ___ (start) at 8:00.",a:["starts"]},{t:"fill",q:"My colleague ___ (teach) science.",a:["teaches"]},{t:"fill",q:"He ___ (study) English every night.",a:["studies"]},{t:"mc",q:"She ___ like homework.",o:["don't","doesn't","isn't"],a:1},{t:"mc",q:"___ you grade papers every day?",o:["Do","Does","Are"],a:0},{t:"mc",q:"เลือกประโยคที่ถูก",o:["I go always home at 5.","I always go home at 5.","I always am busy."],a:1},{t:"fix",q:"Does she likes coffee?",a:["Does she like coffee?"]},{t:"tr",q:"ฉันสอนคณิตศาสตร์ทุกวัน",a:["I teach math every day.","I teach mathematics every day.","Every day I teach math."]},{t:"listen",say:"He goes to school by car.",a:["He goes to school by car."]},{t:"listen",say:"I usually check homework after school.",a:["I usually check homework after school."]}],
+write:"เขียนเล่า<b>กิจวัตรประจำวัน</b>ของท่าน 6–8 ประโยค (ตื่นกี่โมง ไปโรงเรียนอย่างไร สอนกี่คาบ หลังเลิกเรียนทำอะไร) และเขียนถึงเพื่อนร่วมงาน 1 คน 2 ประโยค (ใช้ he/she + s)"},
+
+{id:3,title:"There is / There are",th:"บอกว่ามีอะไรอยู่ที่ไหน",goal:"บรรยายโรงเรียนและห้องเรียนได้ ใช้ a/an, some, any, คำนามพหูพจน์ และคำบุพบทบอกตำแหน่งได้",
+learn:`<h3>1. โครงสร้าง</h3><p><b>There is</b> + นามเอกพจน์ / นามนับไม่ได้ → There is <b>a</b> projector. · There is some water.<br><b>There are</b> + นามพหูพจน์ → There are <b>40</b> students.</p>
+<p>ปฏิเสธ: There <b>isn't</b> a canteen. · There <b>aren't any</b> computers.<br>คำถาม: <b>Is there</b> a library? – Yes, there is. · <b>Are there any</b> printers? – No, there aren't.</p>
+<div class="box">💡 "มี" ในภาษาไทยมี 2 ความหมาย: <b>ครอบครอง</b> (I <b>have</b> a car.) กับ <b>มีอยู่ในที่หนึ่ง</b> (There <b>is</b> a car in the parking lot.) อย่าใช้ have แทน there is</div>
+<h3>2. a / an / some / any</h3><p><b>a</b> + เสียงพยัญชนะ (a desk, a university) · <b>an</b> + เสียงสระ (an office, an hour)<br><b>some</b> ใช้ในประโยคบอกเล่า · <b>any</b> ใช้ในประโยคปฏิเสธและคำถาม</p>
+<h3>3. นามพหูพจน์</h3><p>ทั่วไป + s (desk → desks) · s, sh, ch, x + es (class → classes) · y → ies (library → libraries)<br>พิเศษ: person → <b>people</b>, child → <b>children</b>, man → <b>men</b>, woman → <b>women</b></p>
+<h3>4. คำบุพบทบอกตำแหน่ง</h3><table><tbody><tr><td><b>in</b></td><td>ใน</td><td>in the classroom</td></tr><tr><td><b>on</b></td><td>บน / ชั้น</td><td>on the desk, on the second floor</td></tr><tr><td><b>under</b></td><td>ใต้</td><td>under the table</td></tr><tr><td><b>next to</b></td><td>ข้าง ๆ</td><td>next to the office</td></tr><tr><td><b>in front of</b></td><td>ด้านหน้า</td><td>in front of the building</td></tr><tr><td><b>behind</b></td><td>ด้านหลัง</td><td>behind the canteen</td></tr></tbody></table>`,
+mistakes:[["My school have a big library.","There is a big library in my school.","'มี' ที่หมายถึงมีอยู่ในสถานที่ใช้ There is"],["There is many students.","There are many students.","นามพหูพจน์ใช้ There are"],["There are a book.","There is a book.","a book เป็นเอกพจน์"],["Are there some computers?","Are there any computers?","คำถามใช้ any"],["in the second floor","on the second floor","ชั้นของอาคารใช้ on"]],
+examples:[["There is a projector in my classroom.","ในห้องเรียนของฉันมีเครื่องฉายภาพ"],["There are forty desks.","มีโต๊ะสี่สิบตัว"],["Is there a canteen? Yes, there is.","มีโรงอาหารไหม มี"],["There aren't any computers in this room.","ห้องนี้ไม่มีคอมพิวเตอร์เลย"],["The office is next to the library.","สำนักงานอยู่ข้างห้องสมุด"],["My classroom is on the second floor.","ห้องเรียนของฉันอยู่ชั้นสอง"]],
+dialogue:[["A","Is your school big?"],["B","Yes. There are five buildings and a sports field."],["A","Is there a library?"],["B","Yes, there is. It is next to the office."],["A","What is in your classroom?"],["B","There are forty desks and a smart board. There isn't a projector."]],
+shadow:["There are five buildings.","There is a library next to the office.","There aren't any computers.","Is there a canteen?","My classroom is on the second floor.","There are forty students in my class."],
+vocab:[["desk","โต๊ะเรียน","There are 40 desks."],["board","กระดาน","Look at the board."],["computer","คอมพิวเตอร์","I use a computer."],["projector","เครื่องฉายภาพ","The projector is new."],["library","ห้องสมุด","The library is quiet."],["canteen","โรงอาหาร","We eat in the canteen."],["office","สำนักงาน","The office is open."],["building","อาคาร","There are 5 buildings."],["many","มาก (นับได้)","There are many people."],["some","บ้าง, จำนวนหนึ่ง","There are some books."]],
+ex:[{t:"fill",q:"There ___ a projector in my classroom.",a:["is"]},{t:"fill",q:"There ___ 35 desks.",a:["are"]},{t:"mc",q:"Are there ___ printers?",o:["some","any","a"],a:1},{t:"mc",q:"There is ___ office on the first floor.",o:["a","an","some"],a:1},{t:"mc",q:"My classroom is ___ the second floor.",o:["in","on","at"],a:1},{t:"fill",q:"There are many ___ (child) in the park.",a:["children"]},{t:"fix",q:"There is many students.",a:["There are many students."]},{t:"tr",q:"ในโรงเรียนของฉันมีห้องสมุดใหญ่",a:["There is a big library in my school.","My school has a big library.","There's a big library in my school."]},{t:"tr",q:"มีโรงอาหารไหม",a:["Is there a canteen?"]},{t:"listen",say:"There are five buildings in my school.",a:["There are five buildings in my school.","There are 5 buildings in my school."]},{t:"listen",say:"The office is next to the library.",a:["The office is next to the library."]}],
+write:"บรรยาย<b>โรงเรียนและห้องเรียน</b>ของท่าน 6–8 ประโยค ใช้ There is / There are อย่างน้อย 4 ครั้ง และคำบุพบทบอกตำแหน่งอย่างน้อย 2 คำ"},
+
+{id:4,title:"Can / Can't",th:"ความสามารถ การขอ และการขออนุญาต",goal:"บอกสิ่งที่ทำได้และทำไม่ได้ ขอความช่วยเหลือ และใช้ประโยคในห้องเรียนเป็นภาษาอังกฤษได้",
+learn:`<h3>1. โครงสร้าง</h3><p>ประธาน + <b>can</b> + กริยาช่อง 1 (ไม่เติม s, ไม่มี to)<br>I <b>can</b> explain. · She <b>can</b> speak English. (ไม่ใช่ <s>cans</s> หรือ <s>can speaks</s>)</p>
+<p>ปฏิเสธ: <b>can't / cannot</b> → I can't speak French.<br>คำถาม: <b>Can</b> you help me? – Yes, I can. / No, I can't.</p>
+<h3>2. ใช้ทำอะไรได้บ้าง</h3><table class="stack"><thead><tr><th>หน้าที่</th><th>ตัวอย่าง</th></tr></thead><tbody>
+<tr><td>ความสามารถ</td><td>I can use a computer.</td></tr><tr><td>ขอให้ช่วย</td><td>Can you repeat that, please?</td></tr><tr><td>ขออนุญาต</td><td>Can I borrow your pen?</td></tr><tr><td>ขออย่างสุภาพกว่า</td><td><b>Could</b> you help me, please?</td></tr></tbody></table>
+<h3>3. การออกเสียง</h3><p><b>can</b> ในประโยคบอกเล่าออกเสียงเบาและสั้น "เคิน" · <b>can't</b> ออกเสียงเต็ม "แคนท์" และเน้นเสียง<br>เวลาฟัง ให้สังเกตว่าคำนั้นเบา (can) หรือหนัก (can't)</p>
+<h3>4. ประโยคในห้องเรียน (Classroom English)</h3><p>Open your books to page 10. · Listen carefully. · Work in pairs. · Who can answer this question? · Can you repeat that, please? · Do you understand?</p>`,
+mistakes:[["She cans swim.","She can swim.","can ไม่เติม s"],["I can to speak English.","I can speak English.","หลัง can ไม่มี to"],["He can speaks Thai.","He can speak Thai.","กริยาหลัง can ไม่เติม s"],["Can you help me? – Yes, I can help.","Can you help me? – Yes, I can.","ตอบสั้นไม่ต้องซ้ำกริยา (พูดได้แต่ไม่จำเป็น)"]],
+examples:[["I can use a computer.","ฉันใช้คอมพิวเตอร์เป็น"],["I can't speak French.","ฉันพูดภาษาฝรั่งเศสไม่ได้"],["Can you repeat that, please?","ช่วยพูดซ้ำอีกครั้งได้ไหม"],["Can I borrow your pen?","ขอยืมปากกาหน่อยได้ไหม"],["Who can answer this question?","ใครตอบคำถามนี้ได้บ้าง"],["Could you help me, please?","ช่วยฉันหน่อยได้ไหม (สุภาพ)"]],
+dialogue:[["Teacher","Good morning, everyone. Open your books to page ten."],["Student","Sorry, teacher. Can you repeat that, please?"],["Teacher","Page ten. Who can answer question one?"],["Student","I can! The answer is twelve."],["Teacher","Very good. Can you explain your answer?"],["Student","Sorry, I can't explain it in English."]],
+shadow:["Can you repeat that, please?","Can I borrow your pen?","I can explain it in Thai.","I can't speak English well.","Who can answer this question?","Open your books to page ten."],
+vocab:[["speak","พูด","I can speak Thai."],["explain","อธิบาย","Can you explain it?"],["help","ช่วย","Can you help me?"],["use","ใช้","I use a laptop."],["open","เปิด","Open your books."],["close","ปิด","Close the door."],["borrow","ยืม","Can I borrow a pen?"],["repeat","พูดซ้ำ","Please repeat."],["understand","เข้าใจ","I understand."],["question","คำถาม","I have a question."]],
+ex:[{t:"mc",q:"She can ___ English.",o:["speak","speaks","to speak"],a:0},{t:"mc",q:"I ___ use a computer.",o:["cans","can","can to"],a:1},{t:"mc",q:"___ you repeat that, please?",o:["Do","Can","Are"],a:1},{t:"mc",q:"คำไหนออกเสียงหนักและเน้น",o:["can","can't"],a:1},{t:"fix",q:"I can to speak English.",a:["I can speak English."]},{t:"fix",q:"He can speaks Thai.",a:["He can speak Thai."]},{t:"tr",q:"ขอยืมปากกาได้ไหม",a:["Can I borrow a pen?","Can I borrow your pen?","Could I borrow a pen?","Could I borrow your pen?"]},{t:"tr",q:"เปิดหนังสือหน้า 10",a:["Open your books to page 10.","Open your book to page 10.","Open your books to page ten.","Open your books at page 10."]},{t:"tr",q:"ใครตอบคำถามนี้ได้บ้าง",a:["Who can answer this question?"]},{t:"listen",say:"I can't speak French.",a:["I can't speak French."]},{t:"listen",say:"Can you help me, please?",a:["Can you help me, please?","Can you help me please?"]}],
+write:"เขียน <b>3 สิ่งที่ท่านทำได้</b> และ <b>3 สิ่งที่ทำไม่ได้</b> (ใช้ can / can't) แล้วเขียน<b>ประโยคภาษาอังกฤษที่จะใช้ในห้องเรียนคณิตศาสตร์</b>ของท่านอีก 4 ประโยค"},
+
+{id:5,title:"Wh-Questions",th:"คำถาม อะไร ที่ไหน เมื่อไร ใคร ทำไม อย่างไร",goal:"ตั้งคำถามและตอบคำถามแบบ Wh- ได้ อ่านอีเมลสั้นแล้วจับใจความสำคัญได้",
+learn:`<h3>1. คำแสดงคำถาม</h3><table><tbody><tr><td><b>What</b></td><td>อะไร</td></tr><tr><td><b>Where</b></td><td>ที่ไหน</td></tr><tr><td><b>When / What time</b></td><td>เมื่อไร / กี่โมง</td></tr><tr><td><b>Who</b></td><td>ใคร</td></tr><tr><td><b>Why</b></td><td>ทำไม (ตอบด้วย Because…)</td></tr><tr><td><b>How</b></td><td>อย่างไร</td></tr><tr><td><b>How many</b></td><td>กี่… (นามนับได้)</td></tr><tr><td><b>How much</b></td><td>เท่าไร (ราคา, นามนับไม่ได้)</td></tr><tr><td><b>How old</b></td><td>อายุเท่าไร</td></tr><tr><td><b>Which</b></td><td>อันไหน (มีตัวเลือก)</td></tr></tbody></table>
+<h3>2. โครงสร้าง 2 แบบ</h3><p><b>(1) มี to be:</b> Wh- + am/is/are + ประธาน?<br>Where <b>is</b> the office? · What <b>is</b> your name?</p>
+<p><b>(2) มีกริยาแท้:</b> Wh- + do/does + ประธาน + กริยาช่อง 1?<br>What <b>do</b> you teach? · When <b>does</b> school start? (ไม่ใช่ <s>When school starts?</s>)</p>
+<div class="box">💡 How many + นามพหูพจน์: How many <b>students</b> are there? · How much + นามนับไม่ได้/ราคา: How much <b>is</b> it?</div>
+<h3>3. อ่านอีเมลอย่างไรให้เร็ว</h3><p>ก่อนอ่าน ให้ดูคำถามก่อน แล้วหาคำตอบเฉพาะจุด: <b>When</b> → หาวัน/เวลา · <b>Where</b> → หาสถานที่/ห้อง · <b>What … bring</b> → หาสิ่งของ ทักษะนี้ใช้มากในข้อสอบส่วนอ่าน</p>`,
+mistakes:[["Where you work?","Where do you work?","มีกริยาแท้ต้องใช้ do/does"],["When school starts?","When does school start?","ต้องมี does และกริยาไม่เติม s"],["How many student?","How many students?","How many ตามด้วยนามพหูพจน์"],["What is you name?","What is your name?","ใช้ your (ของคุณ) ไม่ใช่ you"]],
+examples:[["What is your name?","คุณชื่ออะไร"],["Where do you work?","คุณทำงานที่ไหน"],["What do you teach?","คุณสอนวิชาอะไร"],["How many students are in your class?","ห้องของคุณมีนักเรียนกี่คน"],["What time does the meeting start?","การประชุมเริ่มกี่โมง"],["Why are you tired? Because I have many classes.","ทำไมคุณเหนื่อย เพราะฉันมีคาบสอนเยอะ"]],
+dialogue:[["A","Where do you work?"],["B","I work at Sopisai Pittayakhom School."],["A","What do you teach?"],["B","I teach math."],["A","How many students are in your class?"],["B","About forty."],["A","When does school finish?"],["B","At four o'clock."]],
+shadow:["Where do you work?","What do you teach?","How many students are in your class?","When does school finish?","Who is your principal?","Why do you study English?"],
+vocab:[["what","อะไร","What is this?"],["where","ที่ไหน","Where is the office?"],["when","เมื่อไร","When is the test?"],["who","ใคร","Who is he?"],["why","ทำไม","Why are you late?"],["how","อย่างไร","How do you go to school?"],["how many","กี่ (นับได้)","How many classes?"],["how much","เท่าไร","How much is it?"],["how old","อายุเท่าไร","How old are you?"],["which","อันไหน","Which room?"]],
+ex:[{t:"fill",q:"___ is your name? – Sattrawut.",a:["What"]},{t:"fill",q:"___ do you work? – At Sopisai Pittayakhom School.",a:["Where"]},{t:"fill",q:"___ students are in your class? – 40.",a:["How many"]},{t:"mc",q:"___ does school start? – At 8:00.",o:["Where","What time","Who"],a:1},{t:"mc",q:"เลือกประโยคที่ถูก",o:["Where you live?","Where do you live?","Where does you live?"],a:1},{t:"mc",q:"อ่าน: \"The meeting is on Wednesday at 2 p.m. in Room 205.\" Where is the meeting?",o:["On Wednesday","At 2 p.m.","In Room 205"],a:2},{t:"fix",q:"When school starts?",a:["When does school start?","What time does school start?"]},{t:"tr",q:"คุณสอนวิชาอะไร",a:["What do you teach?","What subject do you teach?"]},{t:"tr",q:"สำนักงานอยู่ที่ไหน",a:["Where is the office?"]},{t:"listen",say:"How many students are in your class?",a:["How many students are in your class?"]},{t:"listen",say:"What time does the meeting start?",a:["What time does the meeting start?"]}],
+write:"<b>อีเมลที่ได้รับ:</b><br>Hi Khun Sattrawut,<br>Can you come to the math meeting on Wednesday at 2 p.m.? It is in the meeting room on the first floor. Please bring the final exam questions for M.2.<br>Thanks, Somchai<br><br>(1) ตอบอีเมลนี้ 3–4 ประโยค (ตอบรับหรือปฏิเสธ พร้อมเหตุผล)<br>(2) เขียนคำถาม Wh- 5 ข้อ ที่จะใช้ถามเพื่อนครูชาวต่างชาติ"},
+
+{id:6,title:"Introducing Yourself",th:"แนะนำตัวยาว 1 นาที (เตรียมข้อสอบพูด)",goal:"พูดแนะนำตัวต่อเนื่อง 1 นาที และเขียนย่อหน้าแนะนำตัว 8–10 ประโยคได้",
+learn:`<h3>1. โครงการแนะนำตัว 5 ส่วน</h3><table class="stack"><thead><tr><th>ส่วน</th><th>ประโยคตัวอย่าง</th></tr></thead><tbody>
+<tr><td>(1) ทักทายและชื่อ</td><td>Hello. My name is Sattrawut Achanachai. You can call me Earth.</td></tr>
+<tr><td>(2) งาน</td><td>I am a math teacher at Sopisai Pittayakhom School in Bueng Kan.</td></tr>
+<tr><td>(3) รายละเอียดงาน</td><td>I teach Mathayom 2 and Mathayom 6 students. I have worked here for two years.</td></tr>
+<tr><td>(4) ชีวิตส่วนตัว</td><td>In my free time, I like making apps for my school. I am interested in technology.</td></tr>
+<tr><td>(5) เป้าหมาย</td><td>My goal is to get a B2 English score this year.</td></tr></tbody></table>
+<h3>2. วลีที่ควรจำ</h3><p>I'm from … (ฉันมาจาก) · I live in … (ฉันอาศัยอยู่ที่) · I was born in … (ฉันเกิดที่) · I have worked here for … years. (ฉันทำงานที่นี่มา … ปี) · I'm interested in … (ฉันสนใจ) · In my free time, I like + V-ing … (ยามว่างฉันชอบ…) · My goal is to … (เป้าหมายของฉันคือ…)</p>
+<div class="box">💡 หลัง like / enjoy นิยมใช้ <b>V-ing</b>: I like <b>reading</b>. I enjoy <b>teaching</b>. · หลัง interested in ใช้คำนามหรือ V-ing: interested in <b>technology</b> / in <b>learning</b> English</div>
+<h3>3. เทคนิคพูดให้ได้ 1 นาที</h3><p>(1) พูดช้า ชัด ดีกว่าเร็วแต่ผิด (2) ถ้านึกคำไม่ออกให้ใช้คำเชื่อม Well… / Also… / And… แทนการเงียบ (3) จำ "โครง" 5 ส่วน ไม่ต้องท่องทุกคำ (4) ฝึกจับเวลา 1 นาทีทุกวัน</p>`,
+mistakes:[["I like read.","I like reading.","หลัง like นิยมใช้ V-ing"],["I interested in math.","I am interested in math.","interested ต้องมี to be"],["I born in Bueng Kan.","I was born in Bueng Kan.","เกิด ใช้ was born"],["I work here 2 years.","I have worked here for 2 years.","บอกระยะเวลาถึงปัจจุบันใช้ have worked … for"]],
+examples:[["My name is Sattrawut. You can call me Earth.","ฉันชื่อศาสตราวุฒิ เรียกฉันว่าเอิร์ธได้"],["I am a math teacher at Sopisai Pittayakhom School.","ฉันเป็นครูคณิตศาสตร์ที่โรงเรียนโซ่พิสัยพิทยาคม"],["I have worked here for two years.","ฉันทำงานที่นี่มาสองปีแล้ว"],["In my free time, I like making apps.","ยามว่างฉันชอบสร้างแอป"],["I am interested in technology.","ฉันสนใจเทคโนโลยี"],["My goal is to get a B2 English score.","เป้าหมายของฉันคือได้คะแนนภาษาอังกฤษระดับ B2"]],
+dialogue:[["Examiner","Please introduce yourself."],["Teacher","Hello. My name is Sattrawut, and you can call me Earth. I am a math teacher at Sopisai Pittayakhom School in Bueng Kan. I teach Mathayom 2 and Mathayom 6 students. I have worked here for two years. In my free time, I like making apps for my school. My goal is to get a B2 English score. Thank you."]],
+shadow:["Please introduce yourself.","My name is Sattrawut. You can call me Earth.","I teach Mathayom 2 students.","I have worked here for two years.","In my free time, I like making apps.","My goal is to get a B2 English score."],
+vocab:[["introduce","แนะนำ","Let me introduce myself."],["work","ทำงาน","I work at a school."],["experience","ประสบการณ์","I have teaching experience."],["enjoy","สนุกกับ, ชอบ","I enjoy teaching."],["hobby","งานอดิเรก","My hobby is reading."],["family","ครอบครัว","I love my family."],["live","อาศัยอยู่","I live in Bueng Kan."],["born","เกิด","I was born in 1995."],["interested in","สนใจ","I'm interested in apps."],["goal","เป้าหมาย","My goal is B2."]],
+ex:[{t:"mc",q:"In my free time, I like ___.",o:["read","reading","to reading"],a:1},{t:"mc",q:"I ___ interested in technology.",o:["am","is","—"],a:0},{t:"mc",q:"I ___ born in Bueng Kan.",o:["am","was","were"],a:1},{t:"fill",q:"I have worked here ___ two years.",a:["for"]},{t:"fill",q:"My goal ___ to get a B2 score.",a:["is"]},{t:"fix",q:"I interested in math.",a:["I am interested in math.","I'm interested in math."]},{t:"fix",q:"I like read books.",a:["I like reading books.","I like to read books."]},{t:"tr",q:"ฉันอาศัยอยู่ที่บึงกาฬ",a:["I live in Bueng Kan."]},{t:"tr",q:"เป้าหมายของฉันคือพูดภาษาอังกฤษได้",a:["My goal is to speak English.","My goal is to be able to speak English."]},{t:"listen",say:"I have worked here for two years.",a:["I have worked here for two years.","I have worked here for 2 years."]},{t:"listen",say:"My goal is to get a B2 English score.",a:["My goal is to get a B2 English score."]}],
+write:"เขียน<b>ย่อหน้าแนะนำตัว 8–10 ประโยค</b> ให้ครบ 5 ส่วน (ทักทาย/ชื่อ งาน รายละเอียดงาน ชีวิตส่วนตัว เป้าหมาย) แล้วฝึกพูดให้ได้ 1 นาทีโดยไม่ดูโน้ต"},
+
+{id:7,title:"Unit 1 Review",th:"แบบทดสอบทบทวนหน่วยที่ 1",goal:"ทบทวนทุกเรื่องในหน่วยที่ 1 ให้ได้คะแนนไม่ต่ำกว่า 80% ก่อนเริ่มหน่วยที่ 2",
+learn:`<h3>สรุปหน่วยที่ 1</h3><table class="stack"><thead><tr><th>เรื่อง</th><th>หลักสำคัญ</th><th>ตัวอย่าง</th></tr></thead><tbody>
+<tr><td>to be</td><td>I am · he/she/it is · you/we/they are</td><td>She is a teacher.</td></tr>
+<tr><td>Present Simple</td><td>he/she/it + s · ปฏิเสธ/คำถามใช้ do/does + V1</td><td>He teaches. Does he teach?</td></tr>
+<tr><td>There is/are</td><td>is + เอกพจน์ · are + พหูพจน์ · any ในคำถาม/ปฏิเสธ</td><td>There are 40 desks.</td></tr>
+<tr><td>can</td><td>can + V1 (ไม่เติม s ไม่มี to)</td><td>I can explain.</td></tr>
+<tr><td>Wh-</td><td>Wh- + be + S? · Wh- + do/does + S + V1?</td><td>Where do you work?</td></tr>
+<tr><td>แนะนำตัว</td><td>like + V-ing · be interested in · was born · have worked for</td><td>I like teaching.</td></tr></tbody></table>
+<div class="box">ทำแบบทดสอบในแท็บ ④ ให้ได้ 80% ขึ้นไป แล้วแจ้ง Claude ในแชตว่า <b>"เรียนจบหน่วยที่ 1 แล้ว ได้ … %"</b> เพื่อเพิ่มหน่วยที่ 2</div>`,
+examples:[["She is a teacher.","เธอเป็นครู"],["He teaches science.","เขาสอนวิทยาศาสตร์"],["There are forty desks.","มีโต๊ะสี่สิบตัว"],["I can explain it.","ฉันอธิบายได้"],["Where do you work?","คุณทำงานที่ไหน"],["I like teaching.","ฉันชอบสอน"]],
+dialogue:[["A","Hi! What's your name?"],["B","I'm Earth. I'm a math teacher."],["A","Where do you work?"],["B","At a school in Bueng Kan. There are about two thousand students."],["A","Can you speak English?"],["B","A little. I study every day. My goal is B2."]],
+shadow:["What's your name?","I'm a math teacher.","There are about two thousand students.","I can speak a little English.","I study English every day.","My goal is B2."],
+vocab:[],
+ex:[{t:"mc",q:"She ___ a teacher.",o:["am","is","are"],a:1},{t:"mc",q:"They ___ like math.",o:["doesn't","don't","isn't"],a:1},{t:"mc",q:"There ___ two computers.",o:["is","are","am"],a:1},{t:"mc",q:"___ you help me?",o:["Can","Do","Are"],a:0},{t:"mc",q:"___ does the class start?",o:["What","When","Who"],a:1},{t:"mc",q:"He ___ to school every day.",o:["go","goes","going"],a:1},{t:"fix",q:"He teach math.",a:["He teaches math."]},{t:"fix",q:"There is many students.",a:["There are many students."]},{t:"fix",q:"I can to speak English.",a:["I can speak English."]},{t:"fix",q:"Does she likes coffee?",a:["Does she like coffee?"]},{t:"tr",q:"คุณทำงานที่ไหน",a:["Where do you work?"]},{t:"tr",q:"ฉันชอบสอนคณิตศาสตร์",a:["I like teaching math.","I like to teach math.","I like teaching mathematics."]},{t:"listen",say:"There are forty students in my class.",a:["There are forty students in my class.","There are 40 students in my class."]},{t:"listen",say:"She doesn't teach on Friday.",a:["She doesn't teach on Friday."]},{t:"listen",say:"Can you explain this question?",a:["Can you explain this question?"]}],
+write:"เขียนเรื่อง <b>\"My Day at School\"</b> 10–12 ประโยค โดยใช้ให้ครบ: to be, Present Simple (มี he/she อย่างน้อย 2 ประโยค), There is/are, can และปิดท้ายด้วยคำถาม Wh- 1 ข้อ"}
+]}];
+
+PLAN.shift();
+UNITS.push({title:"หน่วยที่ 2 · A1→A2 · เรื่องที่ผ่านมา (Past Simple)",desc:"was/were, กริยาเติม -ed, กริยาผันไม่ปกติ, did ในปฏิเสธและคำถาม, การเล่าเรื่องตามลำดับ",lessons:[
+{id:8,title:"Was / Were",th:"to be ในอดีต",goal:"บอกได้ว่าเมื่อวาน สัปดาห์ที่แล้ว หรือปีที่แล้ว เราอยู่ที่ไหน เป็นอย่างไร และถามผู้อื่นได้",
+learn:`<h3>1. am / is / are → was / were</h3><table><thead><tr><th>ประธาน</th><th>ปัจจุบัน</th><th>อดีต</th></tr></thead><tbody>
+<tr><td>I</td><td>am</td><td><b>was</b></td></tr><tr><td>He / She / It / นามเอกพจน์</td><td>is</td><td><b>was</b></td></tr><tr><td>You / We / They / นามพหูพจน์</td><td>are</td><td><b>were</b></td></tr></tbody></table>
+<div class="box">💡 วิธีจำ: am และ is → <b>was</b> · are → <b>were</b></div>
+<h3>2. ประโยค 3 แบบ</h3><p><b>บอกเล่า:</b> I <b>was</b> at school yesterday. · They <b>were</b> tired.<br><b>ปฏิเสธ:</b> I <b>wasn't</b> busy. · We <b>weren't</b> late.<br><b>คำถาม:</b> <b>Were</b> you at home? – Yes, I was. / No, I wasn't.<br><b>Wh-:</b> Where <b>were</b> you last night? · How <b>was</b> your weekend?</p>
+<h3>3. คำบอกเวลาในอดีต</h3><p>yesterday (เมื่อวาน) · last night / last week / last year (เมื่อคืน / สัปดาห์ที่แล้ว / ปีที่แล้ว) · two days ago (สองวันก่อน) · in 2020 (ในปี 2020)<br>ห้ามใช้ <s>in last week</s> หรือ <s>at yesterday</s> ไม่ต้องมีคำบุพบทหน้า last และ yesterday</p>
+<h3>4. การออกเสียง</h3><p><b>was</b> = "เวิซ" (เบา) · <b>were</b> = "เวอร์" · <b>wasn't</b> = "วอซ-ซึ่นท์" · <b>weren't</b> = "เวิร์นท์"</p>`,
+mistakes:[["I were tired.","I was tired.","I ใช้ was"],["They was at school.","They were at school.","They ใช้ were"],["I was went home.","I went home.","ไม่ใช้ was คู่กับกริยาช่อง 2"],["in last week","last week","หน้า last ไม่ต้องมีคำบุพบท"],["How was you?","How were you?","you ใช้ were เสมอ"]],
+examples:[["I was at school yesterday.","เมื่อวานฉันอยู่ที่โรงเรียน"],["The students were very quiet.","นักเรียนเงียบมาก"],["I wasn't busy last weekend.","สุดสัปดาห์ที่แล้วฉันไม่ยุ่ง"],["Were you at the meeting?","คุณอยู่ในที่ประชุมไหม"],["How was your weekend?","สุดสัปดาห์ของคุณเป็นอย่างไร"],["It was great, thank you.","ดีมาก ขอบคุณ"]],
+dialogue:[["A","Hi! How was your weekend?"],["B","It was great. I was in Udon Thani with my family."],["A","Was the weather good?"],["B","No, it wasn't. It was rainy. Where were you?"],["A","I was at home. I was very tired."]],
+shadow:["How was your weekend?","It was great, thank you.","I was at home last night.","The students were very quiet.","Were you at the meeting?","No, I wasn't."],
+vocab:[["yesterday","เมื่อวาน","I was busy yesterday."],["last week","สัปดาห์ที่แล้ว","I was sick last week."],["ago","ที่ผ่านมา (ย้อนหลัง)","two days ago"],["weekend","สุดสัปดาห์","How was your weekend?"],["weather","อากาศ","The weather was hot."],["rainy","ฝนตก","It was rainy."],["quiet","เงียบ","The room was quiet."],["late","สาย","He was late."],["sick","ป่วย","She was sick."],["great","ยอดเยี่ยม","It was great."]],
+ex:[{t:"fill",q:"I ___ at school yesterday.",a:["was"]},{t:"fill",q:"The students ___ very quiet.",a:["were"]},{t:"mc",q:"___ you at the meeting?",o:["Was","Were","Are"],a:1},{t:"mc",q:"How ___ your weekend?",o:["was","were","is"],a:0},{t:"mc",q:"เลือกประโยคที่ถูก",o:["I was sick in last week.","I was sick last week.","I were sick last week."],a:1},{t:"fill",q:"We ___ (not) late. (ใช้รูปย่อ)",a:["weren't"]},{t:"fix",q:"They was tired.",a:["They were tired."]},{t:"fix",q:"I was went home.",a:["I went home."]},{t:"tr",q:"เมื่อวานคุณอยู่ที่ไหน",a:["Where were you yesterday?"]},{t:"listen",say:"It was rainy last weekend.",a:["It was rainy last weekend."]},{t:"listen",say:"Were you at home last night?",a:["Were you at home last night?"]}],
+write:"เขียน 6 ประโยคเกี่ยวกับ<b>สุดสัปดาห์ที่แล้ว</b>ของท่านโดยใช้ was / were เช่น อยู่ที่ไหน อากาศเป็นอย่างไร รู้สึกอย่างไร อยู่กับใคร"},
+
+{id:9,title:"Regular Verbs (-ed)",th:"กริยาอดีตแบบเติม -ed",goal:"เปลี่ยนกริยาปกติเป็นอดีตได้ถูกต้อง สะกดได้ และออกเสียง -ed ได้ 3 แบบ",
+learn:`<h3>1. Past Simple ใช้เมื่อไร</h3><p>ใช้กับการกระทำที่<span class="hl">เกิดขึ้นและจบไปแล้ว</span>ในอดีต มักมีคำบอกเวลา: I <b>worked</b> late yesterday.<br>กริยาอดีตใช้รูปเดียวกับ<b>ทุกประธาน</b> (I/he/they worked) ไม่ต้องเติม s</p>
+<h3>2. หลักการเติม -ed</h3><table class="stack"><thead><tr><th>กริยาลงท้าย</th><th>วิธีเติม</th><th>ตัวอย่าง</th></tr></thead><tbody>
+<tr><td>ทั่วไป</td><td>+ ed</td><td>work → worked, check → checked</td></tr>
+<tr><td>e</td><td>+ d</td><td>like → liked, use → used</td></tr>
+<tr><td>พยัญชนะ + y</td><td>y → ied</td><td>study → studied, try → tried</td></tr>
+<tr><td>สระ + y</td><td>+ ed</td><td>play → played, stay → stayed</td></tr>
+<tr><td>สระเดียว + พยัญชนะเดียว (พยางค์เดียว)</td><td>ซ้ำตัวท้าย + ed</td><td>stop → stopped, plan → planned</td></tr></tbody></table>
+<h3>3. การออกเสียง -ed 3 แบบ</h3><table class="stack"><thead><tr><th>เสียง</th><th>เมื่อกริยาลงท้ายด้วยเสียง</th><th>ตัวอย่าง</th></tr></thead><tbody>
+<tr><td>/t/ "ท"</td><td>p, k, s, sh, ch, f</td><td>worked "เวิร์คท", stopped, watched</td></tr>
+<tr><td>/d/ "ด"</td><td>เสียงก้องอื่น ๆ และสระ</td><td>played "เพลด", called, studied</td></tr>
+<tr><td>/ɪd/ "อิด"</td><td>t, d</td><td>wanted "วอน-ทิด", needed "นี-ดิด", started</td></tr></tbody></table>
+<div class="box">⚠️ คนไทยมักไม่ออกเสียงท้าย ทำให้ worked ฟังเหมือน work ในข้อสอบฟัง ให้สังเกตคำบอกเวลา (yesterday, last…) ช่วยตัดสิน</div>`,
+mistakes:[["I work late yesterday.","I worked late yesterday.","อดีตต้องเติม -ed"],["He studyed math.","He studied math.","พยัญชนะ + y เปลี่ยนเป็น ied"],["She played's tennis.","She played tennis.","อดีตไม่เติม s"],["stoped","stopped","สระเดียว + พยัญชนะเดียว ซ้ำตัวท้าย"],["I was worked.","I worked.","ไม่ใช้ was นำหน้ากริยาอดีต"]],
+examples:[["I worked late yesterday.","เมื่อวานฉันทำงานดึก"],["We watched a video in class.","เราดูวิดีโอในชั้นเรียน"],["She studied English last night.","เมื่อคืนเธอเรียนภาษาอังกฤษ"],["The bus stopped near the school.","รถบัสจอดใกล้โรงเรียน"],["I wanted to help my students.","ฉันอยากช่วยนักเรียน"],["They played football after school.","พวกเขาเล่นฟุตบอลหลังเลิกเรียน"]],
+dialogue:[["A","What did you do yesterday?"],["B","I worked late. I checked sixty test papers."],["A","Wow. Did you rest after that?"],["B","Yes. I watched a movie and called my mother."],["A","Sounds nice. I studied English for two hours."]],
+shadow:["I worked late yesterday.","I checked sixty test papers.","I watched a movie.","She studied English last night.","I wanted to help my students.","They played football after school."],
+vocab:[["work → worked","ทำงาน","I worked late."],["watch → watched","ดู","We watched TV."],["study → studied","เรียน","I studied English."],["play → played","เล่น","They played games."],["stop → stopped","หยุด","The car stopped."],["want → wanted","ต้องการ","I wanted water."],["call → called","โทร","I called my mom."],["visit → visited","ไปเยี่ยม","We visited a temple."],["clean → cleaned","ทำความสะอาด","I cleaned my room."],["finish → finished","ทำเสร็จ","I finished my work."]],
+ex:[{t:"fill",q:"I ___ (work) late yesterday.",a:["worked"]},{t:"fill",q:"She ___ (study) English last night.",a:["studied"]},{t:"fill",q:"The bus ___ (stop) near the school.",a:["stopped"]},{t:"fill",q:"We ___ (play) football after school.",a:["played"]},{t:"mc",q:"คำไหนออกเสียง -ed เป็น \"อิด\"",o:["worked","played","wanted"],a:2},{t:"mc",q:"คำไหนออกเสียง -ed เป็น \"ท\"",o:["watched","called","needed"],a:0},{t:"fix",q:"He studyed math last year.",a:["He studied math last year."]},{t:"fix",q:"I clean my room yesterday.",a:["I cleaned my room yesterday."]},{t:"tr",q:"เมื่อวานฉันโทรหาแม่",a:["I called my mother yesterday.","Yesterday I called my mother.","I called my mom yesterday."]},{t:"listen",say:"I visited my parents last weekend.",a:["I visited my parents last weekend."]},{t:"listen",say:"We watched a video in class.",a:["We watched a video in class."]}],
+write:"เขียน 6–8 ประโยคเล่าว่า<b>เมื่อวาน</b>ท่านทำอะไรบ้าง ใช้กริยาเติม -ed อย่างน้อย 6 คำ (เช่น worked, checked, cleaned, watched, called, studied)"},
+
+{id:10,title:"Irregular Verbs",th:"กริยาอดีตผันไม่ปกติ",goal:"ใช้กริยาผันไม่ปกติที่พบบ่อย 20 คำได้ถูกต้อง",
+learn:`<h3>1. กริยาที่ไม่เติม -ed</h3><p>กริยาที่ใช้บ่อยที่สุดหลายคำ<span class="hl">เปลี่ยนรูปไปเลย</span> ต้องจำเป็นคำ ๆ เช่น go → <b>went</b> (ไม่ใช่ <s>goed</s>)</p>
+<h3>2. 20 คำที่ต้องจำก่อน</h3><table><thead><tr><th>ช่อง 1</th><th>ช่อง 2 (อดีต)</th><th>แปล</th></tr></thead><tbody>
+<tr><td>go</td><td><b>went</b></td><td>ไป</td></tr><tr><td>have</td><td><b>had</b></td><td>มี, กิน</td></tr><tr><td>do</td><td><b>did</b></td><td>ทำ</td></tr><tr><td>get</td><td><b>got</b></td><td>ได้รับ</td></tr><tr><td>make</td><td><b>made</b></td><td>สร้าง, ทำ</td></tr><tr><td>see</td><td><b>saw</b></td><td>เห็น</td></tr><tr><td>come</td><td><b>came</b></td><td>มา</td></tr><tr><td>eat</td><td><b>ate</b></td><td>กิน</td></tr><tr><td>take</td><td><b>took</b></td><td>หยิบ, ใช้เวลา</td></tr><tr><td>give</td><td><b>gave</b></td><td>ให้</td></tr><tr><td>buy</td><td><b>bought</b></td><td>ซื้อ</td></tr><tr><td>teach</td><td><b>taught</b></td><td>สอน</td></tr><tr><td>write</td><td><b>wrote</b></td><td>เขียน</td></tr><tr><td>read</td><td><b>read</b> (อ่านว่า "เร้ด")</td><td>อ่าน</td></tr><tr><td>say</td><td><b>said</b> ("เซ้ด")</td><td>พูด</td></tr><tr><td>tell</td><td><b>told</b></td><td>บอก</td></tr><tr><td>meet</td><td><b>met</b></td><td>พบ</td></tr><tr><td>leave</td><td><b>left</b></td><td>ออกจาก</td></tr><tr><td>sleep</td><td><b>slept</b></td><td>นอนหลับ</td></tr><tr><td>drive</td><td><b>drove</b></td><td>ขับรถ</td></tr></tbody></table>
+<div class="box">💡 วิธีจำ: จัดกลุ่มตามเสียง เช่น bought / taught (เสียง "ออท") · met / left / slept (เสียง "เอ็ท") · wrote / drove (เสียง "โอ") ท่องวันละ 5 คำ และแต่งประโยคเกี่ยวกับตัวเองทุกคำ</div>`,
+mistakes:[["I goed to Bangkok.","I went to Bangkok.","go เป็นกริยาผันไม่ปกติ"],["She buyed a book.","She bought a book.","buy → bought"],["He teached math.","He taught math.","teach → taught"],["I eated rice.","I ate rice.","eat → ate"],["I was went.","I went.","ไม่ใช้ was นำหน้า"]],
+examples:[["I went to Bangkok last month.","เดือนที่แล้วฉันไปกรุงเทพฯ"],["We had a meeting yesterday.","เมื่อวานเรามีประชุม"],["She bought a new laptop.","เธอซื้อแล็ปท็อปใหม่"],["I taught three classes this morning.","เช้านี้ฉันสอนสามคาบ"],["He wrote an email to the principal.","เขาเขียนอีเมลถึงผู้อำนวยการ"],["I met an English teacher at the training.","ฉันพบครูภาษาอังกฤษที่งานอบรม"]],
+dialogue:[["A","What did you do last weekend?"],["B","I went to a training in Udon Thani."],["A","How was it?"],["B","It was good. I met many teachers and I learned a lot."],["A","Did you buy anything?"],["B","Yes, I bought some books for my students."]],
+shadow:["I went to Bangkok last month.","We had a meeting yesterday.","She bought a new laptop.","I taught three classes this morning.","I met many teachers.","I slept early last night."],
+vocab:[["go → went","ไป","I went home."],["have → had","มี, กิน","I had lunch."],["make → made","สร้าง","I made an app."],["see → saw","เห็น","I saw a bird."],["buy → bought","ซื้อ","I bought a pen."],["teach → taught","สอน","I taught math."],["write → wrote","เขียน","I wrote a letter."],["meet → met","พบ","I met my friend."],["leave → left","ออกจาก","I left at 5."],["sleep → slept","นอนหลับ","I slept well."]],
+ex:[{t:"fill",q:"I ___ (go) to Bangkok last month.",a:["went"]},{t:"fill",q:"She ___ (buy) a new laptop.",a:["bought"]},{t:"fill",q:"I ___ (teach) three classes this morning.",a:["taught"]},{t:"fill",q:"We ___ (have) a meeting yesterday.",a:["had"]},{t:"fill",q:"He ___ (write) an email to the principal.",a:["wrote"]},{t:"mc",q:"อดีตของ eat คือ",o:["eated","ate","eaten"],a:1},{t:"mc",q:"อดีตของ make คือ",o:["maked","made","make"],a:1},{t:"fix",q:"I goed to school by car.",a:["I went to school by car."]},{t:"fix",q:"She teached English last year.",a:["She taught English last year."]},{t:"tr",q:"เมื่อคืนฉันนอนเร็ว",a:["I slept early last night.","Last night I slept early.","I went to bed early last night."]},{t:"listen",say:"I met many teachers at the training.",a:["I met many teachers at the training."]},{t:"listen",say:"She left school at five o'clock.",a:["She left school at five o'clock.","She left school at 5 o'clock."]}],
+write:"เขียน 8 ประโยคเกี่ยวกับ<b>วันที่ไปอบรมหรือไปทำธุระต่างจังหวัด</b>ครั้งล่าสุด ใช้กริยาผันไม่ปกติอย่างน้อย 6 คำ (went, had, met, saw, bought, left …)"},
+
+{id:11,title:"Did: Negatives & Questions",th:"ปฏิเสธและคำถามในอดีต",goal:"ใช้ didn't และ Did…? ได้ถูกต้อง ตั้งคำถาม Wh- ในอดีตและตอบได้",
+learn:`<h3>1. ปฏิเสธ: didn't + กริยาช่อง 1</h3><p>I <b>didn't go</b> to school. (ไม่ใช่ <s>didn't went</s>)<br>เมื่อมี did หรือ didn't แล้ว <span class="hl">กริยากลับเป็นช่อง 1 เสมอ</span> เพราะ did บอกอดีตไปแล้ว</p>
+<h3>2. คำถาม Yes/No: Did + ประธาน + กริยาช่อง 1?</h3><p><b>Did</b> you <b>finish</b> the report? – Yes, I did. / No, I didn't.</p>
+<h3>3. คำถาม Wh-: Wh- + did + ประธาน + กริยาช่อง 1?</h3><p>What <b>did</b> you <b>do</b> yesterday? · Where <b>did</b> she <b>go</b>? · When <b>did</b> they <b>arrive</b>?</p>
+<h3>4. เปรียบเทียบกับ was/were</h3><table class="stack"><thead><tr><th>ประโยค</th><th>มี to be (was/were)</th><th>มีกริยาแท้ (did)</th></tr></thead><tbody>
+<tr><td>ปฏิเสธ</td><td>I wasn't tired.</td><td>I didn't sleep.</td></tr><tr><td>คำถาม</td><td>Were you at home?</td><td>Did you stay at home?</td></tr><tr><td>Wh-</td><td>Where were you?</td><td>Where did you go?</td></tr></tbody></table>
+<div class="box">💡 ห้ามใช้ was กับ did ในประโยคเดียวกัน เช่น <s>Did you was busy?</s> ให้เลือกอย่างใดอย่างหนึ่ง</div>`,
+mistakes:[["I didn't went.","I didn't go.","หลัง didn't ใช้ช่อง 1"],["Did you finished?","Did you finish?","หลัง Did ใช้ช่อง 1"],["Where you went?","Where did you go?","คำถาม Wh- ต้องมี did"],["Did you was busy?","Were you busy?","มี to be ไม่ต้องใช้ did"],["Yes, I finished. (ตอบ Did you finish?)","Yes, I did.","ตอบสั้นใช้ did"]],
+examples:[["I didn't go to the market.","ฉันไม่ได้ไปตลาด"],["She didn't understand the question.","เธอไม่เข้าใจคำถาม"],["Did you finish the report?","คุณทำรายงานเสร็จไหม"],["Yes, I did.","ใช่ ทำเสร็จแล้ว"],["What did you do last weekend?","สุดสัปดาห์ที่แล้วคุณทำอะไร"],["Where did you buy this book?","คุณซื้อหนังสือเล่มนี้ที่ไหน"]],
+dialogue:[["Principal","Did you send the exam scores?"],["Teacher","Yes, I did. I sent them this morning."],["Principal","Did all students take the test?"],["Teacher","No, they didn't. Two students were absent."],["Principal","Why didn't they come?"],["Teacher","They were sick. They will take the test next week."]],
+shadow:["Did you finish the report?","Yes, I did.","I didn't go to the market.","What did you do last weekend?","Where did you buy this book?","Why didn't they come?"],
+vocab:[["send → sent","ส่ง","I sent an email."],["arrive","มาถึง","He arrived late."],["absent","ขาด (เรียน/งาน)","Two students were absent."],["report","รายงาน","I wrote a report."],["understand → understood","เข้าใจ","I understood."],["forget → forgot","ลืม","I forgot my key."],["lose → lost","ทำหาย","I lost my phone."],["find → found","หาเจอ","I found it."],["think → thought","คิด","I thought so."],["bring → brought","นำมา","I brought a pen."]],
+ex:[{t:"mc",q:"I didn't ___ to school yesterday.",o:["go","went","goes"],a:0},{t:"mc",q:"___ you finish the report?",o:["Do","Did","Were"],a:1},{t:"mc",q:"Were you at home? – No, I ___.",o:["didn't","wasn't","weren't"],a:1},{t:"fill",q:"Where ___ you go last weekend?",a:["did"]},{t:"fill",q:"She ___ understand the question. (ปฏิเสธ รูปย่อ)",a:["didn't"]},{t:"fix",q:"I didn't went to the market.",a:["I didn't go to the market."]},{t:"fix",q:"Where you bought this book?",a:["Where did you buy this book?"]},{t:"fix",q:"Did you was busy yesterday?",a:["Were you busy yesterday?"]},{t:"tr",q:"คุณทำอะไรเมื่อวาน",a:["What did you do yesterday?"]},{t:"tr",q:"ฉันไม่ได้ลืมกุญแจ",a:["I didn't forget my key.","I didn't forget the key.","I did not forget my key."]},{t:"listen",say:"Did all students take the test?",a:["Did all students take the test?","Did all the students take the test?"]},{t:"listen",say:"Two students were absent.",a:["Two students were absent.","2 students were absent."]}],
+write:"(1) เขียนคำถาม 5 ข้อถามเพื่อนครูเกี่ยวกับสุดสัปดาห์ที่แล้ว (ใช้ Did…? และ What/Where/When did…?) (2) ตอบคำถามของตัวเองทั้ง 5 ข้อ โดยมีประโยคปฏิเสธ didn't อย่างน้อย 2 ประโยค"},
+
+{id:12,title:"Telling a Story",th:"เล่าเรื่องตามลำดับเหตุการณ์",goal:"เล่าเหตุการณ์ในอดีตต่อเนื่อง 1 นาทีด้วยคำเชื่อมลำดับเหตุการณ์",
+learn:`<h3>1. คำเชื่อมลำดับเหตุการณ์</h3><table><tbody><tr><td><b>First,</b></td><td>อันดับแรก</td></tr><tr><td><b>Then,</b> / <b>Next,</b></td><td>จากนั้น / ถัดมา</td></tr><tr><td><b>After that,</b></td><td>หลังจากนั้น</td></tr><tr><td><b>Later,</b></td><td>ต่อมา</td></tr><tr><td><b>Finally,</b> / <b>In the end,</b></td><td>ในที่สุด / สุดท้าย</td></tr></tbody></table>
+<h3>2. คำเชื่อมประโยค</h3><p><b>and</b> (และ) · <b>but</b> (แต่) · <b>so</b> (ดังนั้น) · <b>because</b> (เพราะ) · <b>when</b> (เมื่อ)<br>It rained, <b>so</b> we stayed inside. · I was tired <b>because</b> I worked late. · <b>When</b> I arrived, the meeting started.</p>
+<h3>3. โครงเล่าเรื่อง 4 ส่วน</h3><p>(1) <b>เมื่อไร ที่ไหน กับใคร:</b> Last Saturday, I went to … with …<br>(2) <b>เกิดอะไรขึ้นตามลำดับ:</b> First, … Then, … After that, …<br>(3) <b>ปัญหาหรือเรื่องน่าสนใจ:</b> But … / Suddenly, …<br>(4) <b>ตอนจบและความรู้สึก:</b> Finally, … I felt … because …</p>
+<div class="box">💡 ในข้อสอบพูด มักมีโจทย์ "Tell me about a time when…" หรือ "Describe your last holiday" โครงนี้ใช้ตอบได้ทุกเรื่อง</div>`,
+mistakes:[["First, I go to the market. (เล่าอดีต)","First, I went to the market.","เล่าเรื่องอดีตต้องใช้อดีตทั้งเรื่อง"],["Because I was tired. (ประโยคเดียว)","I went home early because I was tired.","because ต้องต่อกับประโยคหลัก"],["After that I am happy.","After that, I was happy.","ใช้อดีตให้ตรงกันทั้งเรื่อง"],["I feel very happy. (เล่าอดีต)","I felt very happy.","feel → felt"]],
+examples:[["Last Saturday, I went to the market with my wife.","วันเสาร์ที่แล้วฉันไปตลาดกับภรรยา"],["First, we bought some vegetables.","อันดับแรก เราซื้อผัก"],["Then, we had lunch at a small restaurant.","จากนั้นเรากินข้าวกลางวันที่ร้านเล็ก ๆ"],["It started to rain, so we went home.","ฝนเริ่มตก เราจึงกลับบ้าน"],["I was tired because I walked a lot.","ฉันเหนื่อยเพราะเดินเยอะ"],["In the end, it was a happy day.","สุดท้ายก็เป็นวันที่มีความสุข"]],
+dialogue:[["Examiner","Tell me about your last holiday."],["Teacher","Last October, I went to Nong Khai with my family. First, we visited a famous temple. Then, we walked along the Mekong River and ate fried fish. After that, it started to rain, so we went back to the hotel. In the end, it was a short trip, but I felt very happy because my family was together."]],
+shadow:["Last October, I went to Nong Khai.","First, we visited a famous temple.","Then, we walked along the river.","It started to rain, so we went back.","I felt very happy.","In the end, it was a great trip."],
+vocab:[["first","อันดับแรก","First, I woke up."],["then","จากนั้น","Then, I left."],["after that","หลังจากนั้น","After that, I ate."],["finally","ในที่สุด","Finally, I slept."],["because","เพราะ","because I was tired"],["so","ดังนั้น","so I went home"],["feel → felt","รู้สึก","I felt happy."],["trip","การเดินทาง, ทริป","a short trip"],["holiday","วันหยุด","my last holiday"],["suddenly","ทันใดนั้น","Suddenly, it rained."]],
+ex:[{t:"mc",q:"It rained, ___ we stayed inside.",o:["because","so","but"],a:1},{t:"mc",q:"I was tired ___ I worked late.",o:["because","so","then"],a:0},{t:"mc",q:"เล่าเรื่องอดีต: First, we ___ a temple.",o:["visit","visited","visiting"],a:1},{t:"fill",q:"I ___ (feel) very happy.",a:["felt"]},{t:"mc",q:"คำไหนใช้ปิดเรื่อง",o:["First,","Then,","In the end,"],a:2},{t:"fix",q:"Last week, I go to Bangkok.",a:["Last week, I went to Bangkok.","Last week I went to Bangkok."]},{t:"fix",q:"After that, I am very tired.",a:["After that, I was very tired.","After that I was very tired."]},{t:"tr",q:"ฝนตก เราจึงกลับบ้าน",a:["It rained, so we went home.","It rained so we went home.","It was rainy, so we went home."]},{t:"tr",q:"ฉันกลับบ้านเร็วเพราะฉันเหนื่อย",a:["I went home early because I was tired."]},{t:"listen",say:"Then, we had lunch at a small restaurant.",a:["Then, we had lunch at a small restaurant.","Then we had lunch at a small restaurant."]},{t:"listen",say:"It started to rain, so we went home.",a:["It started to rain, so we went home.","It started to rain so we went home."]}],
+write:"เขียนเรื่อง <b>\"My Last Holiday\"</b> 8–10 ประโยค ตามโครง 4 ส่วน ใช้คำเชื่อม First / Then / After that / Finally และ because / so อย่างน้อยอย่างละ 1 ครั้ง แล้วฝึกเล่าปากเปล่าให้ได้ 1 นาที"},
+
+{id:13,title:"Reading & Writing: School Events",th:"อ่านข่าวกิจกรรม และเขียนรายงานสั้น",goal:"อ่านข่าวกิจกรรมโรงเรียนแล้วจับใจความได้ และเขียนสรุปกิจกรรมที่จัดไปแล้ว 1 ย่อหน้า",
+learn:`<h3>1. บทอ่าน: School News</h3><div class="box"><b>Sports Day 2026</b><br>Last Friday, our school held its annual Sports Day. More than two thousand students joined the event. The day started at 7:30 a.m. with a parade. Each color team wore its own shirt and carried a big flag. After the parade, the principal opened the games. Students played football, volleyball and many fun games. In the afternoon, it was very hot, so teachers gave water to everyone. The Yellow Team won first place. Everyone was tired but happy. The school thanked all teachers and parents for their help.</div>
+<h3>2. เทคนิคอ่านจับใจความ (Wh- 5 ข้อ)</h3><p>ข่าวทุกชิ้นตอบ 5 คำถาม: <b>What</b> (เกิดอะไร) · <b>When</b> (เมื่อไร) · <b>Who</b> (ใคร) · <b>Where</b> (ที่ไหน) · <b>How/Why</b> (อย่างไร/ทำไม) ให้ขีดเส้นใต้คำตอบแต่ละข้อขณะอ่าน</p>
+<h3>3. คำศัพท์ข่าวกิจกรรม</h3><p>hold → held (จัดงาน) · join (เข้าร่วม) · annual (ประจำปี) · parade (ขบวนพาเหรด) · win → won (ชนะ) · first place (อันดับหนึ่ง) · thank (ขอบคุณ)</p>
+<h3>4. โครงเขียนรายงานกิจกรรม</h3><p>(1) <b>ประโยคเปิด:</b> On (วัน), our school held (ชื่องาน).<br>(2) <b>ผู้เข้าร่วม:</b> About (จำนวน) students and teachers joined the event.<br>(3) <b>กิจกรรม:</b> First, … Then, … After that, …<br>(4) <b>ผลและความรู้สึก:</b> The students learned … / Everyone was …</p>`,
+examples:[["Our school held a science fair last month.","โรงเรียนของเราจัดงานวิทยาศาสตร์เมื่อเดือนที่แล้ว"],["More than two hundred students joined the event.","นักเรียนมากกว่าสองร้อยคนเข้าร่วมงาน"],["The event started at eight thirty.","งานเริ่มเวลาแปดโมงครึ่ง"],["The Yellow Team won first place.","ทีมสีเหลืองได้อันดับหนึ่ง"],["Everyone was tired but happy.","ทุกคนเหนื่อยแต่มีความสุข"],["The school thanked all parents for their help.","โรงเรียนขอบคุณผู้ปกครองทุกคนที่ช่วยเหลือ"]],
+dialogue:[["A","Did you go to Sports Day last Friday?"],["B","Yes, I did. I was the secretary of the scoring committee."],["A","Which team won?"],["B","The Yellow Team won first place."],["A","Was it hot?"],["B","Yes, it was very hot, so we gave water to the students."]],
+shadow:["Our school held its annual Sports Day.","More than two thousand students joined.","The day started with a parade.","The Yellow Team won first place.","Everyone was tired but happy.","The school thanked all parents."],
+vocab:[["hold → held","จัด (งาน)","We held a meeting."],["join","เข้าร่วม","Join the event."],["annual","ประจำปี","an annual event"],["event","งาน, กิจกรรม","a school event"],["parade","ขบวนพาเหรด","a big parade"],["win → won","ชนะ","We won!"],["team","ทีม","the Yellow Team"],["committee","คณะกรรมการ","the scoring committee"],["parent","ผู้ปกครอง","parents' meeting"],["thank","ขอบคุณ","Thank you."]],
+ex:[{t:"mc",q:"อ่าน School News: When was Sports Day?",o:["Last Monday","Last Friday","Next Friday"],a:1},{t:"mc",q:"How many students joined?",o:["About 200","More than 2,000","Less than 1,000"],a:1},{t:"mc",q:"What happened first?",o:["The games","A parade","Lunch"],a:1},{t:"mc",q:"Why did teachers give water?",o:["Because it was very hot","Because it rained","Because students were sick"],a:0},{t:"mc",q:"Which team won?",o:["Red","Blue","Yellow"],a:2},{t:"fill",q:"Our school ___ (hold) a science fair last month.",a:["held"]},{t:"fill",q:"The Yellow Team ___ (win) first place.",a:["won"]},{t:"tr",q:"นักเรียนมากกว่าสองร้อยคนเข้าร่วมงาน",a:["More than two hundred students joined the event.","More than 200 students joined the event."]},{t:"listen",say:"The event started at eight thirty.",a:["The event started at eight thirty.","The event started at 8:30."]},{t:"listen",say:"The school thanked all parents for their help.",a:["The school thanked all parents for their help.","The school thanked all the parents for their help."]}],
+write:"เขียน<b>รายงานกิจกรรมโรงเรียน</b>ที่ท่านเคยร่วม (เช่น กีฬาภายใน 2569) 8–10 ประโยค ตามโครง 4 ส่วน ใช้ Past Simple ทั้งย่อหน้า"},
+
+{id:14,title:"Unit 2 Review",th:"แบบทดสอบทบทวนหน่วยที่ 2",goal:"ทบทวน Past Simple ทั้งหมดให้ได้ 80% ขึ้นไปก่อนเริ่มหน่วยที่ 3",
+learn:`<h3>สรุปหน่วยที่ 2</h3><table class="stack"><thead><tr><th>เรื่อง</th><th>หลักสำคัญ</th><th>ตัวอย่าง</th></tr></thead><tbody>
+<tr><td>was / were</td><td>I/he/she/it was · you/we/they were</td><td>Where were you?</td></tr>
+<tr><td>-ed</td><td>ทุกประธานใช้รูปเดียว · y→ied · ซ้ำตัวท้าย</td><td>studied, stopped</td></tr>
+<tr><td>ผันไม่ปกติ</td><td>ต้องจำ: went, had, bought, taught, met …</td><td>I went home.</td></tr>
+<tr><td>did</td><td>didn't / Did…? / Wh- did + V1</td><td>Did you go? What did you do?</td></tr>
+<tr><td>เล่าเรื่อง</td><td>First, Then, After that, Finally · because, so</td><td>It rained, so we stayed.</td></tr></tbody></table>
+<div class="box">ทำแบบทดสอบในแท็บ ④ ให้ได้ 80% ขึ้นไป แล้วแจ้ง Claude ในแชตว่า <b>"เรียนจบหน่วยที่ 2 แล้ว ได้ … %"</b></div>`,
+examples:[["Where were you yesterday?","เมื่อวานคุณอยู่ที่ไหน"],["I studied English for two hours.","ฉันเรียนภาษาอังกฤษสองชั่วโมง"],["We went to Nong Khai last month.","เดือนที่แล้วเราไปหนองคาย"],["Did you send the report? Yes, I did.","คุณส่งรายงานไหม ส่งแล้ว"],["I didn't sleep well.","ฉันนอนไม่ค่อยหลับ"],["It rained, so we stayed at home.","ฝนตก เราจึงอยู่บ้าน"]],
+dialogue:[["A","How was your weekend?"],["B","It was busy. I went to a training on Saturday."],["A","Did you learn anything new?"],["B","Yes, I did. I learned how to make online quizzes."],["A","Great! What did you do on Sunday?"],["B","I didn't go out. I stayed at home and studied English."]],
+shadow:["How was your weekend?","I went to a training on Saturday.","Did you learn anything new?","I learned how to make online quizzes.","I didn't go out.","I stayed at home and studied English."],
+vocab:[],
+ex:[{t:"mc",q:"They ___ at school yesterday.",o:["was","were","did"],a:1},{t:"mc",q:"She ___ English last night.",o:["studyed","studied","study"],a:1},{t:"mc",q:"I ___ to Bangkok last month.",o:["goed","went","go"],a:1},{t:"mc",q:"___ you finish the report?",o:["Did","Were","Do"],a:0},{t:"mc",q:"I didn't ___ my key.",o:["forgot","forget","forgetting"],a:1},{t:"mc",q:"It rained, ___ we stayed at home.",o:["because","so","when"],a:1},{t:"fill",q:"He ___ (teach) three classes yesterday.",a:["taught"]},{t:"fill",q:"We ___ (buy) some books.",a:["bought"]},{t:"fix",q:"Where you went last weekend?",a:["Where did you go last weekend?"]},{t:"fix",q:"I didn't went to the meeting.",a:["I didn't go to the meeting."]},{t:"fix",q:"They was very happy.",a:["They were very happy."]},{t:"tr",q:"เมื่อวานคุณทำอะไร",a:["What did you do yesterday?"]},{t:"listen",say:"I met many teachers at the training.",a:["I met many teachers at the training."]},{t:"listen",say:"Did you send the exam scores?",a:["Did you send the exam scores?"]},{t:"listen",say:"The students were absent because they were sick.",a:["The students were absent because they were sick."]}],
+write:"เขียนเรื่อง <b>\"A Busy Day at School\"</b> 10–12 ประโยค เล่าวันที่ยุ่งที่สุดในเดือนนี้ ใช้ was/were, กริยา -ed, กริยาผันไม่ปกติ, didn't อย่างน้อย 1 ประโยค และคำเชื่อมลำดับเหตุการณ์"}
+]});
+
+/* ---------- storage ---------- */
+const KEY="sirearth-english-v1";
+let S={done:{},days:[],cards:{},drafts:{},rate:0.85,seen:null,opened:{}};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{S.t=Date.now();saveLocal();cloudPush()};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const mark=()=>{const t=today();if(!S.days.includes(t)){S.days.push(t);save()}};
+const streak=()=>{let n=0;const d=new Date();for(;;){const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");if(S.days.includes(k)){n++;d.setDate(d.getDate()-1)}else if(n===0&&k===today()){d.setDate(d.getDate()-1)}else break}return n};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=s=>document.querySelector(s);
+/* ---------- speech ---------- */
+let voice=null;
+const pickVoice=()=>{try{const v=speechSynthesis.getVoices();voice=v.find(x=>/en-US/i.test(x.lang)&&/Samantha|Google|Natural/i.test(x.name))||v.find(x=>/^en/i.test(x.lang))||null}catch(e){}};
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+function speak(t,rate){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";if(voice)u.voice=voice;u.rate=rate||S.rate;speechSynthesis.speak(u)}catch(e){toast("อุปกรณ์นี้เล่นเสียงอ่านไม่ได้")}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-say]");if(b){speak(b.dataset.say,b.dataset.slow?0.6:null)}});
+const sayBtn=t=>`<button class="say" data-say="${esc(t)}" aria-label="ฟังเสียง">🔊</button>`;
+/* ---------- answer checking ---------- */
+const CON=[["i'm","i am"],["you're","you are"],["we're","we are"],["they're","they are"],["he's","he is"],["she's","she is"],["it's","it is"],["there's","there is"],["what's","what is"],["where's","where is"],["who's","who is"],["isn't","is not"],["aren't","are not"],["don't","do not"],["doesn't","does not"],["can't","cannot"],["can not","cannot"],["wasn't","was not"],["weren't","were not"]];
+function norm(s){s=String(s).toLowerCase().replace(/[’‘`]/g,"'").replace(/[.,!?;:"]/g," ").replace(/\s+/g," ").trim();for(const[a,b]of CON)s=s.replace(new RegExp("(^| )"+a.replace(/'/g,"'")+"(?= |$)","g"),"$1"+b);return s}
+const correct=(v,ans)=>ans.some(a=>norm(a)===norm(v));
+/* ---------- cards (spaced repetition) ---------- */
+const GAP=[0,1,3,7,14,30,60];
+const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+function unlockVocab(L){L.vocab.forEach(([w])=>{if(!S.cards[w])S.cards[w]={b:0,due:today(),t:Date.now()}});save()}
+const allVocab=()=>{const m={};UNITS.forEach(u=>u.lessons.forEach(l=>l.vocab.forEach(v=>m[v[0]]=v)));return m};
+const dueList=()=>Object.keys(S.cards).filter(w=>S.cards[w].due<=today());
+/* ---------- views ---------- */
+const lessons=()=>UNITS.flatMap(u=>u.lessons);
+const findL=id=>lessons().find(l=>l.id===id);
+function road(){const all=lessons().length,dn=lessons().filter(l=>S.done[l.id]).length;const planned=PLAN.length+UNITS.length;const frac=Math.min(1,(dn/all)*(UNITS.length/planned));const x=40+frac*620;
+return `<svg class="road" viewBox="0 0 700 150" role="img" aria-label="เส้นทาง A1 ถึง B2">
+<path d="M40 110 C180 110 200 40 350 60 S540 120 660 50" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="16" stroke-linecap="round"/>
+<path d="M40 110 C180 110 200 40 350 60 S540 120 660 50" fill="none" stroke="#ffd23f" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/>
+${[["A1",40,110],["A2",230,70],["B1",450,90],["B2",660,50]].map(([t,cx,cy])=>`<circle cx="${cx}" cy="${cy}" r="17" fill="#fff"/><text x="${cx}" y="${cy+7}" text-anchor="middle" font-size="22" font-weight="700" fill="#1d3f8f" font-family="TH Sarabun New">${t}</text>`).join("")}
+<path d="M660 33 v-28 l26 9 -26 9" fill="#d9472f"/>
+<g class="pin" style="transform:translateX(${x-40}px)"><circle cx="40" cy="140" r="7" fill="#ffd23f"/><text x="40" y="132" text-anchor="middle" font-size="18" fill="#fff" font-family="TH Sarabun New">คุณอยู่ที่นี่</text></g></svg>`}
+function home(){mark();const ls=lessons();const nxt=ls.find(l=>!S.done[l.id])||ls[ls.length-1];const dn=ls.filter(l=>S.done[l.id]).length;
+$("#app").innerHTML=`<section class="hero"><h2>วันนี้เรียนต่อบทที่ ${nxt.id}</h2><p>${esc(nxt.title)} — ${esc(nxt.th)}</p>${road()}
+<div class="row"><button class="btn" style="background:#ffd23f;border-color:#ffd23f;color:#14213d" data-go="lesson-${nxt.id}">เริ่มเรียน ▸</button><button class="btn ghost" style="color:#fff;border-color:#fff" data-go="vocab">ทบทวนคำศัพท์ (${dueList().length})</button></div></section>
+<div class="stats"><div class="stat"><b>${streak()}</b>วันติดต่อกัน</div><div class="stat"><b>${dn}/${ls.length}</b>บทที่เรียนจบ</div><div class="stat"><b>${Object.keys(S.cards).length}</b>คำศัพท์สะสม</div></div>
+<h2>บทเรียน</h2>
+${UNITS.map(u=>`<div class="unit"><h3>${esc(u.title)}</h3><div class="lock" style="padding-left:10px">${esc(u.desc)}</div>${u.lessons.map(l=>`<button class="ls ${S.done[l.id]?"done":""}" data-go="lesson-${l.id}"><span class="n">${S.done[l.id]?"✓":l.id}</span><span class="t">${esc(l.title)}<small>${esc(l.th)}${S.done[l.id]?" · คะแนน "+S.done[l.id]+"%":""}</small></span>▸</button>`).join("")}</div>`).join("")}
+${PLAN.map(p=>`<div class="unit"><h3 style="color:var(--soft)">🔒 ${esc(p[0])}</h3><div class="lock">${esc(p[1])} · เพิ่มให้ภายหลัง</div></div>`).join("")}
+<p class="lock">บทเรียนใหม่จะเพิ่มทีละหน่วย เมื่อเรียนจบหน่วยแล้วแจ้ง Claude ในแชตว่า "เพิ่มหน่วยถัดไป"</p>`}
+let tab="learn";
+function lesson(id){const L=findL(id);if(!L){home();return}mark();if(!S.opened[id]){S.opened[id]=1;unlockVocab(L)}
+const T=[["learn","① บทเรียน"],["listen","② ฟัง-พูดตาม"],["vocab","③ คำศัพท์"],["practice","④ แบบฝึก"],["write","⑤ เขียน"]];
+$("#app").innerHTML=`<p style="margin:0"><a href="#home" style="color:var(--blue)">◂ หน้าหลัก</a></p><h2>บทที่ ${L.id}: ${esc(L.title)}</h2><p style="margin:0;color:var(--soft)">${esc(L.th)}</p>
+<div class="box"><b>เป้าหมาย:</b> ${esc(L.goal)}</div>
+<div class="tabs">${T.map(([k,t])=>`<button data-tab="${k}" class="${tab===k?"on":""}">${t}</button>`).join("")}</div><div id="pane"></div>
+<div class="row" style="justify-content:space-between;margin-top:24px">${findL(id-1)?`<button class="btn ghost" data-go="lesson-${id-1}">◂ บทก่อนหน้า</button>`:"<span></span>"}${findL(id+1)?`<button class="btn ghost" data-go="lesson-${id+1}">บทถัดไป ▸</button>`:""}</div>`;
+pane(L)}
+function pane(L){const p=$("#pane");
+if(tab==="learn"){p.innerHTML=L.learn+(L.mistakes?`<h3>จุดที่คนไทยมักผิด</h3><table class="stack"><thead><tr><th>ผิด ❌</th><th>ถูก ✅</th><th>เหตุผล</th></tr></thead><tbody>${L.mistakes.map(m=>`<tr><td class="bad">${esc(m[0])}</td><td class="ok"><b>${esc(m[1])}</b></td><td>${esc(m[2])}</td></tr>`).join("")}</tbody></table>`:"")+
+`<h3>ประโยคตัวอย่าง (กด 🔊 เพื่อฟัง)</h3>${L.examples.map(e=>`<div class="ex-row">${sayBtn(e[0])}<div><div class="en">${esc(e[0])}</div><div class="th">${esc(e[1])}</div></div></div>`).join("")}
+<div class="row"><button class="btn" data-tab="listen">ไปฝึกฟัง-พูดตาม ▸</button></div>`}
+if(tab==="listen"){p.innerHTML=`<h3>บทสนทนา</h3><div class="row"><button class="btn" id="playAll">▶ เล่นทั้งบท</button></div>${L.dialogue.map(d=>`<div class="ex-row">${sayBtn(d[1])}<div><span style="color:var(--soft)">${esc(d[0])}:</span> <span class="en">${esc(d[1])}</span></div></div>`).join("")}
+<h3>ฝึกพูดตาม (Shadowing)</h3><div class="box">วิธีฝึก: (1) กด 🔊 ฟัง 1 รอบ (2) กดฟังอีกครั้งแล้วพูดตามพร้อมเสียง (3) ปิดเสียงแล้วพูดเองให้ลื่น ทำประโยคละ 3 รอบ กด 🎙 เพื่ออัดเสียงตัวเอง (สูงสุด 15 วินาที) กดอีกครั้งเพื่อหยุด แล้วฟังเทียบกับเสียงต้นฉบับ</div>
+${L.shadow.map((s,i)=>`<div class="ex-row">${sayBtn(s)}<button class="say" style="background:var(--paper);color:var(--ink)" data-say="${esc(s)}" data-slow="1" aria-label="ฟังช้า">🐢</button><button class="say rec" data-rec="${i}" aria-label="อัดเสียง">🎙</button><div style="flex:1" class="en">${esc(s)}</div></div><audio id="au${i}" controls style="display:none;width:100%;height:40px"></audio>`).join("")}`;
+p.querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>recToggle(b));
+$("#playAll").onclick=()=>{try{speechSynthesis.cancel();L.dialogue.forEach(d=>{const u=new SpeechSynthesisUtterance(d[1]);u.lang="en-US";if(voice)u.voice=voice;u.rate=S.rate;speechSynthesis.speak(u)})}catch(e){toast("อุปกรณ์นี้เล่นเสียงอ่านไม่ได้")}}}
+if(tab==="vocab"){p.innerHTML=`<h3>คำศัพท์ประจำบท</h3><table><tbody>${L.vocab.map(v=>`<tr><td style="width:46px">${sayBtn(v[0])}</td><td><b>${esc(v[0])}</b><br><span style="color:var(--soft)">${esc(v[2]||"")}</span></td><td>${esc(v[1])}</td></tr>`).join("")}</tbody></table><p>คำศัพท์บทนี้ถูกเพิ่มเข้าบัตรคำศัพท์แล้ว ทบทวนได้ทุกวันที่เมนู "ทบทวนคำศัพท์" หน้าหลัก</p><div class="row"><button class="btn" data-go="vocab">ทบทวนบัตรคำศัพท์ ▸</button></div>`}
+if(tab==="practice")practice(L);
+if(tab==="write"){p.innerHTML=`<h3>งานเขียน</h3><div class="box">${L.write}</div><textarea id="wr" placeholder="พิมพ์ภาษาอังกฤษที่นี่…">${esc(S.drafts[L.id]||"")}</textarea>
+<div class="row"><button class="btn" id="cp">คัดลอกเพื่อส่งให้ Claude ตรวจ</button><span id="wc" class="lock"></span></div><p class="lock">ระบบบันทึกร่างไว้ในเครื่องนี้อัตโนมัติ คัดลอกแล้วไปวางในแชต Claude เพื่อให้ตรวจไวยากรณ์และให้คำแนะนำ</p>`;
+const w=$("#wr"),wc=()=>{$("#wc").textContent=(w.value.trim().match(/\S+/g)||[]).length+" คำ"};wc();
+w.oninput=()=>{S.drafts[L.id]=w.value;save();wc()};
+$("#cp").onclick=()=>{const t=`ช่วยตรวจงานเขียนภาษาอังกฤษ บทที่ ${L.id} (${L.title}) ของ Sir'Earth English ให้หน่อย\nโจทย์: ${L.write.replace(/<[^>]+>/g," ")}\n\n${w.value}`;try{navigator.clipboard.writeText(t).then(()=>toast("คัดลอกแล้ว ไปวางในแชต Claude ได้เลย"),()=>{w.select();toast("กดค้างแล้วเลือกคัดลอกเอง")})}catch(e){w.select();toast("กดค้างแล้วเลือกคัดลอกเอง")}}}
+}
+function practice(L){const p=$("#pane");const ans={};
+p.innerHTML=`<h3>แบบฝึกหัด (${L.ex.length} ข้อ)</h3><p class="lock">ทำให้ได้อย่างน้อย 80% ระบบจึงจะบันทึกว่าเรียนจบบทนี้ ทำซ้ำได้ไม่จำกัด</p>`+L.ex.map((q,i)=>{const lab={mc:"เลือกคำตอบ",fill:"เติมคำ",fix:"แก้ประโยคให้ถูก (พิมพ์ทั้งประโยค)",tr:"แปลเป็นภาษาอังกฤษ",listen:"ฟังแล้วพิมพ์สิ่งที่ได้ยิน"}[q.t];
+return `<div class="q" id="q${i}"><div class="lock">${i+1}. ${lab}</div>${q.t==="listen"?`<div class="row">${sayBtn(q.say)}<button class="say" style="background:var(--paper);color:var(--ink)" data-say="${esc(q.say)}" data-slow="1">🐢</button></div>`:`<div class="qt">${esc(q.q)}</div>`}
+${q.t==="mc"?`<div class="opts">${q.o.map((o,j)=>`<button class="opt" data-q="${i}" data-o="${j}">${esc(o)}</button>`).join("")}</div>`:`<input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-q="${i}" aria-label="คำตอบข้อ ${i+1}">`}<div class="fb"></div></div>`}).join("")+
+`<div class="row"><button class="btn" id="chk">ตรวจคำตอบ</button><button class="btn ghost" id="rst">ล้างคำตอบ</button></div><div id="res"></div>`;
+p.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const i=b.dataset.q;p.querySelectorAll(`.opt[data-q="${i}"]`).forEach(x=>x.classList.remove("sel"));b.classList.add("sel");ans[i]=+b.dataset.o});
+$("#rst").onclick=()=>practice(L);
+$("#chk").onclick=()=>{let ok=0;L.ex.forEach((q,i)=>{const box=$("#q"+i+" .fb");let good;
+if(q.t==="mc")good=ans[i]===q.a;else{const v=p.querySelector(`input[data-q="${i}"]`).value;good=v.trim()!==""&&correct(v,q.a)}
+if(good)ok++;const right=q.t==="mc"?q.o[q.a]:q.a[0];
+box.innerHTML=good?`<span class="ok">✓ ถูกต้อง</span>${q.why?` — ${esc(q.why)}`:""}`:`<span class="bad">✗ คำตอบที่ถูก: <b>${esc(right)}</b></span>${q.why?`<br>${esc(q.why)}`:""}`});
+const pct=Math.round(ok*100/L.ex.length);mark();
+if(pct>=80&&(!S.done[L.id]||S.done[L.id]<pct)){S.done[L.id]=pct;save()}
+$("#res").innerHTML=`<div class="box"><div class="score">${ok}/${L.ex.length} (${pct}%)</div>${pct>=80?"ผ่านเกณฑ์ บันทึกว่าเรียนจบบทนี้แล้ว 🎉 ไปที่แท็บ ⑤ เขียน เพื่อทำงานเขียน":"ยังไม่ถึง 80% กลับไปอ่านแท็บ ① บทเรียนอีกครั้ง แล้วลองใหม่"}</div>`}}
+/* ---------- vocab review ---------- */
+let rq=[],ri=0,flip=false;
+function vocab(){mark();const V=allVocab();rq=dueList().filter(w=>V[w]).sort(()=>Math.random()-.5).slice(0,30);ri=0;flip=false;showCard()}
+function showCard(){const V=allVocab();
+if(!Object.keys(S.cards).length){$("#app").innerHTML=`<h2>บัตรคำศัพท์</h2><p>ยังไม่มีคำศัพท์ เปิดบทเรียนบทที่ 1 แล้วคำศัพท์จะถูกเพิ่มเข้ามาเอง</p><button class="btn" data-go="lesson-1">ไปบทที่ 1 ▸</button>`;return}
+if(ri>=rq.length){const nx=Object.values(S.cards).map(c=>c.due).sort()[0];$("#app").innerHTML=`<h2>บัตรคำศัพท์</h2><div class="box"><div class="score">ทบทวนครบแล้ววันนี้ ✓</div>คำที่ต้องทบทวนครั้งถัดไป: ${esc(nx||"-")}</div><h3>คำศัพท์ทั้งหมด (${Object.keys(S.cards).length} คำ)</h3><table><tbody>${Object.keys(S.cards).filter(w=>V[w]).map(w=>`<tr><td style="width:46px">${sayBtn(w)}</td><td><b>${esc(w)}</b></td><td>${esc(V[w][1])}</td><td class="lock">ระดับ ${S.cards[w].b}</td></tr>`).join("")}</tbody></table>`;return}
+const w=rq[ri],v=V[w];
+$("#app").innerHTML=`<h2>บัตรคำศัพท์</h2><p class="lock">ใบที่ ${ri+1} จาก ${rq.length} · แตะบัตรเพื่อดูความหมาย</p>
+<div class="card" id="cd"><div class="w">${esc(w)}</div>${flip?`<div style="font-size:30px">${esc(v[1])}</div><div class="lock">${esc(v[2]||"")}</div>`:`<div class="lock">นึกความหมายก่อน แล้วแตะ</div>`}</div>
+<div class="row" style="justify-content:center">${sayBtn(w)}${flip?`<button class="btn ghost" id="no" style="color:var(--bad);border-color:var(--bad)">ยังจำไม่ได้</button><button class="btn" id="yes">จำได้</button>`:""}</div>`;
+$("#cd").onclick=()=>{flip=true;showCard();speak(w)};
+if(flip){$("#yes").onclick=()=>{const c=S.cards[w];c.b=Math.min(GAP.length-1,c.b+1);c.due=addD(GAP[c.b]);c.t=Date.now();save();ri++;flip=false;showCard()};
+$("#no").onclick=()=>{const c=S.cards[w];c.b=0;c.due=today();c.t=Date.now();save();rq.push(w);ri++;flip=false;showCard()}}}
+/* ---------- settings / update ---------- */
+const dlg=$("#dlg");
+function toast(t){const d=document.createElement("div");d.textContent=t;d.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14213d;color:#fff;padding:10px 18px;border-radius:12px;z-index:20;max-width:90vw;text-align:center";document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function settings(){dlg.innerHTML=`<h3 style="margin-top:0">ตั้งค่า</h3>
+<label>ความเร็วเสียงอ่าน: <b id="rv">${S.rate}</b><br><input type="range" id="rt" min="0.5" max="1.2" step="0.05" value="${S.rate}" style="width:100%"></label>
+<div class="row"><button class="btn ghost" data-say="Hello, I am a math teacher.">ทดลองฟังเสียง</button></div>
+<h3>ซิงก์ข้ามเครื่อง</h3><div id="cloudBox"></div><h3>รหัสสำรอง (กรณีไม่ล็อกอิน)</h3><p class="lock" style="margin:0">ถ้าไม่ได้ล็อกอิน ความก้าวหน้าจะอยู่ในเครื่องนี้เท่านั้น ใช้รหัสสำรองย้ายข้อมูลได้</p>
+<div class="row"><button class="btn ghost" id="bk">คัดลอกรหัสสำรอง</button></div>
+<textarea id="rs" style="min-height:80px" placeholder="วางรหัสสำรองที่นี่เพื่อกู้คืน"></textarea>
+<div class="row"><button class="btn ghost" id="rsb">กู้คืนข้อมูล</button><button class="btn" id="cl">ปิด</button></div><details><summary class="lock">มีอะไรใหม่ · เวอร์ชัน ${APP_VERSION}</summary><ul>${CHANGELOG.map(c=>`<li>${esc(c)}</li>`).join("")}</ul></details>`;
+dlg.showModal();renderCloud();
+$("#rt").oninput=e=>{S.rate=+e.target.value;$("#rv").textContent=S.rate;save()};
+$("#bk").onclick=()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{navigator.clipboard.writeText(code).then(()=>toast("คัดลอกรหัสสำรองแล้ว"),()=>{$("#rs").value=code;toast("คัดลอกรหัสจากช่องด้านล่างเอง")})}catch(e){$("#rs").value=code}};
+$("#rsb").onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($("#rs").value.trim()))));S=Object.assign(S,o);save();dlg.close();route();toast("กู้คืนข้อมูลแล้ว")}catch(e){toast("รหัสไม่ถูกต้อง")}};
+$("#cl").onclick=()=>dlg.close()}
+$("#setBtn").onclick=settings;
+/* ---------- cloud sync (Firebase: same account as other apps) ---------- */
+const FIREBASE_CONFIG={apiKey:"AIzaSyB5jzaZiPGq0oYPqB9MCljXAKzs05rhPBg",authDomain:"sirearth-tutor.firebaseapp.com",projectId:"sirearth-tutor",storageBucket:"sirearth-tutor.firebasestorage.app",messagingSenderId:"472071806564",appId:"1:472071806564:web:88e1ac2575318a320dc971"};
+const FB_VER="10.12.2",APP_NAME="Sir'Earth English";
+let fb=null,cloud=null,syncState="local",pushT=null,applying=false;
+async function loadFB(){if(fb)return fb;const base=`https://www.gstatic.com/firebasejs/${FB_VER}/`;
+const[app,authApi,fs]=await Promise.all([import(base+"firebase-app.js"),import(base+"firebase-auth.js"),import(base+"firebase-firestore.js")]);
+const a=app.initializeApp(FIREBASE_CONFIG);const auth=authApi.getAuth(a);let db;
+try{db=fs.initializeFirestore(a,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})}catch(e){db=fs.getFirestore(a)}
+fb={auth,authApi,fs,db};authApi.onAuthStateChanged(auth,u=>{if(u)startCloud(u);else{cloud=null;syncState="local";showSync()}});return fb}
+function merge(a,b){const o=Object.assign({},a);o.done=Object.assign({},a.done);for(const k in b.done||{})o.done[k]=Math.max(o.done[k]||0,b.done[k]);
+o.days=[...new Set([...(a.days||[]),...(b.days||[])])].sort();o.opened=Object.assign({},b.opened,a.opened);
+o.cards=Object.assign({},a.cards);for(const w in b.cards||{}){const x=o.cards[w],y=b.cards[w];if(!x||(y.t||0)>(x.t||0))o.cards[w]=y}
+o.drafts=(b.t||0)>(a.t||0)?Object.assign({},a.drafts,b.drafts):Object.assign({},b.drafts,a.drafts);o.t=Math.max(a.t||0,b.t||0);return o}
+const docRef=()=>cloud.fs.doc(cloud.db,"users",cloud.uid,"meta","english");
+function cloudPush(){if(!cloud||applying)return;clearTimeout(pushT);pushT=setTimeout(()=>{const{rate,seen,...d}=S;
+cloud.fs.setDoc(docRef(),{data:JSON.stringify(d),t:S.t||Date.now()}).catch(e=>{syncState="error";showSync();toast("ซิงก์ไม่สำเร็จ: "+e.code)})},1200)}
+function startCloud(u){if(cloud&&cloud.uid===u.uid)return;cloud={...fb,uid:u.uid,email:u.email};try{localStorage.setItem("english-signed-in","1")}catch(e){}
+let first=true;
+cloud.fs.onSnapshot(docRef(),{includeMetadataChanges:true},snap=>{syncState=snap.metadata.fromCache?"offline":(snap.metadata.hasPendingWrites?"pending":"synced");showSync();
+if(snap.exists()&&!snap.metadata.hasPendingWrites){let r={};try{r=JSON.parse(snap.data().data||"{}")}catch(e){}
+if((r.t||0)!==(S.t||0)){const m=merge(S,r);const changed=JSON.stringify(m)!==JSON.stringify(S);applying=true;S=Object.assign(S,m);saveLocal();applying=false;
+if(changed&&(S.t||0)>(r.t||0))cloudPush();const h=location.hash.slice(1);if(changed&&(h===""||h==="home"))home()}}
+else if(!snap.exists()&&first)cloudPush();
+if(first){first=false;setTimeout(dailyBackup,4000)}},e=>{syncState="error";showSync();toast("ซิงก์ผิดพลาด: "+e.code)});
+showSync();renderCloud()}
+function showSync(){const el=$("#sync");if(el)el.textContent=cloud?({synced:"☁️ ซิงก์แล้ว",pending:"☁️ กำลังซิงก์",offline:"☁️ ออฟไลน์",error:"⚠️ ซิงก์ไม่ได้"}[syncState]||"☁️"):"🔑";renderCloud()}
+function renderCloud(){const box=$("#cloudBox");if(!box)return;
+if(cloud){box.innerHTML=`<p style="margin:0">เข้าสู่ระบบเป็น <b>${esc(cloud.email||"")}</b> · ${esc($("#sync").textContent)}</p><p class="lock" style="margin:0">ความก้าวหน้าซิงก์อัตโนมัติทุกเครื่องที่ล็อกอินบัญชีนี้ และสำรองลง Google Drive วันละครั้ง</p><div class="row"><button class="btn ghost" id="lo">ออกจากระบบ</button></div>`;
+$("#lo").onclick=async()=>{await cloud.authApi.signOut(cloud.auth);try{localStorage.removeItem("english-signed-in")}catch(e){}renderCloud()}}
+else{box.innerHTML=`<p class="lock" style="margin:0">ใช้บัญชีเดียวกับแอปวันนี้ สอนพิเศษ และปลูกเงิน</p><input type="email" id="cEmail" placeholder="อีเมล" autocomplete="username" style="width:100%;min-height:46px;margin:6px 0;padding:4px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg)"><input type="password" id="cPass" placeholder="รหัสผ่าน" autocomplete="current-password" style="width:100%;min-height:46px;margin:6px 0;padding:4px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg)"><div class="row"><button class="btn" id="li">เข้าสู่ระบบ</button></div>`;
+$("#li").onclick=async()=>{try{const f=await loadFB();await f.authApi.signInWithEmailAndPassword(f.auth,$("#cEmail").value.trim(),$("#cPass").value);toast("เข้าสู่ระบบแล้ว")}catch(e){toast("เข้าสู่ระบบไม่สำเร็จ: "+(e.code||e.message))}}}}
+/* daily backup to Google Drive (uses the Drive link set up in the other apps) */
+async function dailyBackup(){if(!cloud)return;try{const d=today();const ref=cloud.fs.doc(cloud.db,"users",cloud.uid,"meta","backup");const s=await cloud.fs.getDoc(ref);
+if(s.exists()&&s.data()[APP_NAME]===d)return;const c=await cloud.fs.getDoc(cloud.fs.doc(cloud.db,"users",cloud.uid,"meta","drive"));if(!c.exists()||!c.data().url)return;const cfg=c.data();
+const json=JSON.stringify({app:APP_NAME,date:d,data:S},null,1);const b64=btoa(unescape(encodeURIComponent(json)));
+const r=await fetch(cfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"upload",path:[APP_NAME,"สำรองข้อมูล",String(+d.slice(0,4)+543)],name:`english-สำรอง-${d}.json`,mime:"application/json",data:b64,replace:true,key:cfg.key})});
+const j=await r.json();if(j.ok)await cloud.fs.setDoc(ref,{[APP_NAME]:d},{merge:true})}catch(e){console.warn("backup",e)}}
+/* voice recording for shadowing */
+let rec=null,recBtn=null,chunks=[];
+async function recToggle(b){if(rec&&rec.state==="recording"){rec.stop();return}
+try{const st=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];rec=new MediaRecorder(st);recBtn=b;b.classList.add("on");b.textContent="⏹";
+rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=()=>{st.getTracks().forEach(x=>x.stop());b.classList.remove("on");b.textContent="🎙";const au=$("#au"+b.dataset.rec);au.src=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType||"audio/mp4"}));au.style.display="block";au.play().catch(()=>{})};
+rec.start();setTimeout(()=>{if(rec&&rec.state==="recording")rec.stop()},15000)}catch(e){toast("ใช้ไมโครโฟนไม่ได้ ตรวจสอบการอนุญาตไมโครโฟน")}}
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+try{if(localStorage.getItem("english-signed-in"))loadFB()}catch(e){}
+
+/* ---------- routing ---------- */
+function route(){const h=location.hash.slice(1);window.scrollTo(0,0);try{speechSynthesis.cancel()}catch(e){}
+if(h.startsWith("lesson-")){const id=+h.slice(7);if(String(id)!==h.slice(7)){home();return}if(route.last!==h)tab="learn";route.last=h;lesson(id)}else if(h==="vocab")vocab();else home()}
+document.addEventListener("click",e=>{const tb=e.target.closest("[data-tab]");if(tb){tab=tb.dataset.tab;lesson(+route.last.slice(7));window.scrollTo(0,0);return}const g=e.target.closest("[data-go]");if(g){const t="#"+g.dataset.go;if(location.hash===t)route();else location.hash=t}});
+$("#homeBtn").onclick=()=>{location.hash="#home"};
+addEventListener("hashchange",route);route();
+}
+</script>
+<script>
+/* ปุ่มอัปเดต (แถบหัวแอป ข้างปุ่มตั้งค่า): แสดงตลอด แตะเพื่อตรวจหาเวอร์ชันใหม่ · มีเวอร์ชันใหม่ = ปุ่มสีเหลือง "อัปเดต" พร้อมจุดแดง แตะเพื่ออัปเดต */
+(function () {
+  const cur = document.querySelector('meta[name="app-ver"]')?.content || ''; let has = false, busy = false;
+  const st = document.createElement('style');
+  st.textContent = '#btnUpd{position:relative}#btnUpd.has{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;background:#ffd966!important;color:#3a2b05!important;font-weight:700;animation:updPulse 1.6s ease-in-out infinite}#btnUpd .lbl{font-size:18px;margin-left:4px;white-space:nowrap;line-height:1}@media (min-width:600px){#btnUpd.has{width:auto!important;min-width:0;padding:0 12px!important}}@media (max-width:599px){#btnUpd.has .lbl{display:none}}#btnUpd .dot{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:#e03131;border:2px solid #fff}#btnUpd.spin .ic{display:inline-block;animation:updSpin 1s linear infinite}@keyframes updPulse{50%{box-shadow:0 0 0 6px rgba(255,217,102,.45)}}@keyframes updSpin{to{transform:rotate(360deg)}}#updTip{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 64px);z-index:400;background:#1d2433;color:#fff;border-radius:12px;padding:4px 14px;font-size:18px;box-shadow:0 8px 20px -8px rgba(0,0,0,.5)}';
+  document.head.appendChild(st);
+  const anchor = document.querySelector('#setBtn');
+  const b = document.createElement('button'); b.type = 'button'; b.id = 'btnUpd';
+  if (anchor) { b.className = anchor.className || 'iconbtn'; anchor.parentNode.insertBefore(b, anchor); }
+  else { b.style.cssText = 'position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 10px);z-index:300;border:0;border-radius:999px;height:40px;min-width:40px;background:rgba(255,255,255,.9);box-shadow:0 4px 14px -6px rgba(0,0,0,.4);font:inherit;cursor:pointer'; document.body.appendChild(b); }
+  const draw = () => { b.classList.toggle('has', has); b.title = has ? 'มีเวอร์ชันใหม่ แตะเพื่ออัปเดต' : 'ตรวจหาอัปเดต (เวอร์ชัน ' + cur + ')'; b.setAttribute('aria-label', b.title);
+    b.innerHTML = '<span class="ic">🔄</span>' + (has ? '<span class="lbl">อัปเดต</span><span class="dot"></span>' : ''); };
+  const tip = t => { let el = document.getElementById('updTip'); if (!el) { el = document.createElement('div'); el.id = 'updTip'; document.body.appendChild(el); } el.textContent = t; clearTimeout(tip._t); tip._t = setTimeout(() => el.remove(), 2600); };
+  async function check(manual) {
+    if (busy || has || !cur) return; if (!navigator.onLine) { if (manual) tip('ออฟไลน์อยู่ ตรวจอัปเดตไม่ได้'); return; }
+    busy = true; if (manual) b.classList.add('spin');
+    try { const t = await (await fetch(location.pathname + '?ver=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/<meta name="app-ver" content="([^"]+)"/);
+      if (m && m[1] !== cur) { has = true; draw(); if (manual) tip('มีเวอร์ชันใหม่ แตะปุ่มสีเหลืองเพื่ออัปเดต'); } else if (manual) tip('✓ เป็นเวอร์ชันล่าสุดแล้ว (' + cur + ')');
+    } catch (e) { if (manual) tip('ตรวจอัปเดตไม่สำเร็จ ลองใหม่อีกครั้ง'); }
+    busy = false; b.classList.remove('spin');
+  }
+  b.onclick = async e => { e.stopPropagation(); if (!has) return check(true); b.innerHTML = '<span class="lbl">กำลังอัปเดต…</span>';
+    try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch (err) {} location.reload(); };
+  draw(); setTimeout(check, 3000); setInterval(check, 30 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+})();
+</script>
+</body>
+</html>
