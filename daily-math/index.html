@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-ver" content="0.3.0">
+<meta name="app-ver" content="0.4.0">
 <meta name="theme-color" content="#173a8a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,6 +17,7 @@
 <script defer src="katex/katex.min.js"></script>
 <script defer src="katex/auto-render.min.js"></script>
 <script src="bank.js"></script>
+<script src="mul.js"></script>
 <style>
 /* VOICE: เพื่อนติวใจดี ให้กำลังใจ ไม่กดดัน
    IDEA: ฝึกวันละนิด สะสมไฟ (streak) ทีละข้อ
@@ -95,6 +96,15 @@ main{max-width:760px;margin:0 auto;padding:18px max(4vw,14px) 60px}
 .rk .n{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--paper)}
 .rk.top .n{background:var(--gold);color:#13213f}.rk.me{background:color-mix(in srgb,var(--gold) 16%,var(--bg));border-radius:10px}
 .rk .nm{flex:1;font-weight:700}
+.mgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:12px 0}
+.mc{position:relative;min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-size:26px;font-weight:700;cursor:pointer}
+.mc small{position:absolute;top:2px;right:6px;font-size:16px}
+.mc.ok{background:var(--gold);border-color:var(--gold);color:#13213f}.mc.ok:disabled{opacity:.9;cursor:default}
+.mc.sel{border-color:var(--band);background:var(--band);color:#fff}
+.mq{text-align:center;font-size:64px;font-weight:700;margin:22px 0 10px;font-variant-numeric:tabular-nums}.mq.big{font-size:96px}
+.judge{display:grid;grid-template-columns:1fr 1fr;gap:12px}.judge .btn{min-height:84px;font-size:32px}
+.box2{background:var(--paper);border-radius:14px;padding:12px 16px;margin:10px 0}
+@media(max-width:600px){.mgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.mq.big{font-size:72px}}
 dialog{border:0;border-radius:16px;max-width:520px;width:92vw;background:var(--bg);color:var(--ink);padding:18px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog input[type=text],dialog textarea{width:100%;min-height:46px;padding:4px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);font:inherit}
@@ -245,7 +255,7 @@ async function board(k) {
 </script>
 <script>
 const APP_VERSION = document.querySelector('meta[name="app-ver"]').content;
-const CHANGELOG = ["0.3.0 เข้าสู่ระบบด้วยเลขประจำตัว + PIN ของ Sir'Earth Class ได้", "0.2.0 ธีมขาว น้ำเงิน ทอง · เข้าสู่ระบบด้วย Google หรือ นามแฝง + รหัส 6 หลัก · ซิงก์ความก้าวหน้าข้ามเครื่อง · ตารางอันดับแยกหมวด · หมวด English เห็นเฉพาะครู", "0.1.0 รุ่นทดลอง: 5 หมวด (คณิตพื้นฐาน NETSAT A-Level คณิต 1/2 English) ทำต่อเนื่องตามจังหวะตัวเอง จับเวลา ตอบผิดได้ 3 ครั้ง ผิดบวก 30 วินาที ไฟสะสมรายวัน และคลังข้อที่ทำแล้ว"];
+const CHANGELOG = ["0.4.0 โหมดท่องสูตรคูณ แม่ 2–25 (ค32102): นักเรียนซ้อมตอบใน 3 วินาที · ครูคุมสอบบนเครื่องครู ผ่านครบ 24 แม่ส่งคะแนนเข้า Sir'Earth Class อัตโนมัติ", "0.3.0 เข้าสู่ระบบด้วยเลขประจำตัว + PIN ของ Sir'Earth Class ได้", "0.2.0 ธีมขาว น้ำเงิน ทอง · เข้าสู่ระบบด้วย Google หรือ นามแฝง + รหัส 6 หลัก · ซิงก์ความก้าวหน้าข้ามเครื่อง · ตารางอันดับแยกหมวด · หมวด English เห็นเฉพาะครู", "0.1.0 รุ่นทดลอง: 5 หมวด (คณิตพื้นฐาน NETSAT A-Level คณิต 1/2 English) ทำต่อเนื่องตามจังหวะตัวเอง จับเวลา ตอบผิดได้ 3 ครั้ง ผิดบวก 30 วินาที ไฟสะสมรายวัน และคลังข้อที่ทำแล้ว"];
 const PEN = 30, LIVES = 3, KEY = "daily-math";
 const $ = s => document.querySelector(s), app = $("#app");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -288,6 +298,8 @@ ${tracks().map(t => { const n = BANK[t.key].length, d = doneIn(t.key), i = S.pro
   return `<button class="track" data-go="play-${t.key}"><span class="ic" style="background:${t.color}">${t.icon}</span>
 <span class="t"><b>${t.name}</b><small>${t.sub} · ทำแล้ว ${d}/${n} ข้อ</small><span class="bar"><i style="width:${n ? d / n * 100 : 0}%;background:${t.color}"></i></span></span>
 <span class="go">${i >= n ? "ครบแล้ว" : "ข้อที่ " + (i + 1) + " ›"}</span></button>`; }).join("")}
+${secId() ? `<button class="track" data-go="mul"><span class="ic" style="background:#c18f14">🔢</span><span class="t"><b>ท่องสูตรคูณ แม่ 2–25</b><small>ค32102 · ซ้อมและดูว่าผ่านกี่แม่แล้ว</small></span><span class="go">เปิด ›</span></button>` : ""}
+${isTeacher() ? `<button class="track" data-go="proctor"><span class="ic" style="background:#173a8a">🎙️</span><span class="t"><b>คุมสอบท่องสูตรคูณ</b><small>ครู · ถามบนเครื่องครู ผ่านครบส่งคะแนนเข้า Sir'Earth Class</small></span><span class="go">เปิด ›</span></button>` : ""}
 <div class="tip">ไม่แน่ใจว่าจะเริ่มตรงไหน ลองเริ่มที่ <b>คณิตพื้นฐาน</b> ก่อน แล้วค่อยขยับไป NETSAT และ A-Level</div>
 <div class="row"><button class="btn ghost" data-go="list">📚 ข้อที่ทำแล้ว</button><button class="btn gold" data-go="board">🏆 ตารางอันดับ</button></div>`;
 }
@@ -397,11 +409,13 @@ $("#setBtn").onclick = settings;
 
 /* ---------- เส้นทาง ---------- */
 function route() {
-  clearInterval(tick); window.scrollTo(0, 0); const h = location.hash.slice(1);
+  clearInterval(tick); mulRun++; window.scrollTo(0, 0); const h = location.hash.slice(1);
   if (h.startsWith("play-")) play(h.slice(5));
   else if (h.startsWith("list")) list(h.slice(5));
   else if (h.startsWith("redo-")) redo(h.slice(5));
   else if (h === "login") loginView();
+  else if (h === "mul") mulView();
+  else if (h.startsWith("proctor")) proctor(decodeURIComponent(h.slice(8)));
   else if (h.startsWith("board")) board(h.slice(6));
   else home();
 }
