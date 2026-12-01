@@ -2,11 +2,11 @@
    รูปแบบ: {id, q, c:[ตัวเลือก], a: ลำดับคำตอบ (เริ่ม 0)} หรือ {id, q, num:"คำตอบตัวเลข"} · sol = เฉลย
    คณิตศาสตร์เขียนด้วย LaTeX ใน $...$ · เพิ่มโจทย์ต่อท้ายได้เลย ห้ามเปลี่ยน id เดิม */
 window.TRACKS = [
-  { key: "basic", name: "คณิตพื้นฐาน", sub: "เตรียมความพร้อม", color: "#1f8a5b", icon: "🌱" },
-  { key: "netsat", name: "คณิต NETSAT", sub: "4 ตัวเลือก", color: "#2563eb", icon: "🎯" },
-  { key: "m1", name: "A-Level คณิต 1", sub: "5 ตัวเลือก / เติมคำตอบ", color: "#7c3aed", icon: "📐" },
-  { key: "m2", name: "A-Level คณิต 2", sub: "5 ตัวเลือก / เติมคำตอบ", color: "#c2410c", icon: "📈" },
-  { key: "eng", name: "English TEC-W", sub: "ฝึกภาษาอังกฤษ", color: "#0e7490", icon: "🔤", optional: true }
+  { key: "basic", name: "คณิตพื้นฐาน", sub: "เตรียมความพร้อม", color: "#c18f14", icon: "🌱" },
+  { key: "netsat", name: "คณิต NETSAT", sub: "4 ตัวเลือก", color: "#2b6cd8", icon: "🎯" },
+  { key: "m1", name: "A-Level คณิต 1", sub: "5 ตัวเลือก / เติมคำตอบ", color: "#173a8a", icon: "📐" },
+  { key: "m2", name: "A-Level คณิต 2", sub: "5 ตัวเลือก / เติมคำตอบ", color: "#4b3fb8", icon: "📈" },
+  { key: "eng", name: "English TEC-W", sub: "ฝึกภาษาอังกฤษ", color: "#0f6e8c", icon: "🔤", optional: true }
 ];
 window.BANK = {
 basic: [

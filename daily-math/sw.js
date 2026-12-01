@@ -1,4 +1,4 @@
-const CACHE = 'dailymath-v0.1.0';
+const CACHE = 'dailymath-v0.2.0';
 const SHELL = ['./', 'index.html', 'bank.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'fonts/thsarabunnew-webfont.ttf', 'fonts/thsarabunnew_bold-webfont.ttf',
   'katex/katex.min.css', 'katex/katex.min.js', 'katex/auto-render.min.js'];
