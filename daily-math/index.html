@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-ver" content="0.2.0">
+<meta name="app-ver" content="0.3.0">
 <meta name="theme-color" content="#173a8a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -114,6 +114,7 @@ footer{text-align:center;color:var(--soft);font-size:17px;padding:20px 10px 30px
 <script>
 /* ---------- Firebase: เข้าสู่ระบบ ซิงก์ และตารางอันดับ (โปรเจกต์ daily-math-6501c) ---------- */
 const FIREBASE_CONFIG = { apiKey: "AIzaSyAFhT7umTHQVHYaln8M8ywHoXqR02UeVEQ", authDomain: "daily-math-6501c.firebaseapp.com", projectId: "daily-math-6501c", storageBucket: "daily-math-6501c.firebasestorage.app", messagingSenderId: "347284522155", appId: "1:347284522155:web:dd6cfbc0b933fa883123ee" };
+const SEC_API = "https://script.google.com/macros/s/AKfycbytfA0FUcixIlzJ1Im3ISGQLjE7mZeY4mZ1fmxa9yZS_lrHb2ngDJsx0nSvH0JGhAb-cg/exec";
 const FB_VER = "10.12.2", NICK_DOMAIN = "nick.daily-math.app", LB_TRACKS = ["basic", "netsat", "m1", "m2"];
 let fb = null, pushT = null, lbCache = {};
 async function loadFB() {
@@ -181,7 +182,11 @@ function loginView() {
   app.innerHTML = `<div class="login"><h2 style="margin-top:0">เข้าสู่ระบบ</h2>
 <div class="card"><b>วิธีที่ 1 · บัญชี Google</b><p class="muted" style="margin:2px 0 8px">แล้วตั้งนามแฝงสำหรับตารางอันดับ</p>
 <button class="btn gbtn" id="gg">เข้าสู่ระบบด้วย Google</button></div>
-<div class="card"><b>วิธีที่ 2 · นามแฝง + รหัส 6 หลัก</b><p class="muted" style="margin:2px 0 8px">ไม่ต้องมีบัญชี Google · จำรหัสไว้ให้ดี</p>
+<div class="card"><b>วิธีที่ 2 · PIN ของ Sir'Earth Class</b><p class="muted" style="margin:2px 0 8px">สำหรับนักเรียนที่มี PIN อยู่แล้ว</p>
+<input id="sid" inputmode="numeric" maxlength="6" placeholder="เลขประจำตัวนักเรียน" autocomplete="username">
+<input id="spin" type="password" inputmode="numeric" maxlength="6" placeholder="PIN" autocomplete="current-password">
+<button class="btn" id="sgo" style="width:100%">เข้าสู่ระบบด้วย PIN</button></div>
+<div class="card"><b>วิธีที่ 3 · นามแฝง + รหัส 6 หลัก</b><p class="muted" style="margin:2px 0 8px">ไม่ต้องมีบัญชี Google · จำรหัสไว้ให้ดี</p>
 <div class="seg"><button data-m="in" class="${lmode === "in" ? "on" : ""}">เข้าสู่ระบบ</button><button data-m="up" class="${lmode === "up" ? "on" : ""}">สมัครใหม่</button></div>
 <input id="ln" maxlength="20" placeholder="นามแฝง" autocomplete="username">
 <input id="lp" type="password" inputmode="numeric" maxlength="6" placeholder="รหัส 6 หลัก" autocomplete="${lmode === "in" ? "current-password" : "new-password"}">
@@ -194,6 +199,18 @@ ${lmode === "up" ? `<input id="lp2" type="password" inputmode="numeric" maxlengt
   $("#gg").onclick = async () => { try { const f = await loadFB(), p = new f.A.GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" });
       try { await f.A.signInWithPopup(f.auth, p); } catch (e) { if (/popup/.test(e.code || "")) await f.A.signInWithRedirect(f.auth, p); else throw e; } }
     catch (e) { toast("เข้าสู่ระบบไม่สำเร็จ: " + (e.code || e.message)); } };
+  $("#sgo").onclick = async () => {
+    const id = $("#sid").value.trim(), pin = $("#spin").value.trim(), b = $("#sgo");
+    if (!/^\d{4,6}$/.test(id) || !pin) return toast("กรอกเลขประจำตัวและ PIN ให้ครบ");
+    b.disabled = true; b.textContent = "กำลังตรวจสอบ…";
+    try {
+      const r = await (await fetch(SEC_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "dmLogin", args: [id, pin] }) })).json();
+      if (!r.ok) throw { message: r.e }; if (!r.r.ok) throw { message: r.r.msg };
+      const f = await loadFB();
+      try { await f.A.signInWithEmailAndPassword(f.auth, r.r.email, r.r.pass); }
+      catch (e) { try { await f.A.createUserWithEmailAndPassword(f.auth, r.r.email, r.r.pass); } catch (e2) { throw { message: "บัญชีนี้มีปัญหา กรุณาแจ้งครู (" + (e2.code || "") + ")" }; } }
+    } catch (e) { toast(e.code ? "ไม่สำเร็จ: " + e.code : (e.message || "เชื่อมต่อไม่สำเร็จ")); b.disabled = false; b.textContent = "เข้าสู่ระบบด้วย PIN"; }
+  };
   $("#lgo").onclick = async () => {
     const n = $("#ln").value, pin = $("#lp").value.trim(), er = checkName(n);
     if (er) return toast(er); if (!/^\d{6}$/.test(pin)) return toast("รหัสต้องเป็นตัวเลข 6 หลัก");
@@ -228,7 +245,7 @@ async function board(k) {
 </script>
 <script>
 const APP_VERSION = document.querySelector('meta[name="app-ver"]').content;
-const CHANGELOG = ["0.2.0 ธีมขาว น้ำเงิน ทอง · เข้าสู่ระบบด้วย Google หรือ นามแฝง + รหัส 6 หลัก · ซิงก์ความก้าวหน้าข้ามเครื่อง · ตารางอันดับแยกหมวด · หมวด English เห็นเฉพาะครู", "0.1.0 รุ่นทดลอง: 5 หมวด (คณิตพื้นฐาน NETSAT A-Level คณิต 1/2 English) ทำต่อเนื่องตามจังหวะตัวเอง จับเวลา ตอบผิดได้ 3 ครั้ง ผิดบวก 30 วินาที ไฟสะสมรายวัน และคลังข้อที่ทำแล้ว"];
+const CHANGELOG = ["0.3.0 เข้าสู่ระบบด้วยเลขประจำตัว + PIN ของ Sir'Earth Class ได้", "0.2.0 ธีมขาว น้ำเงิน ทอง · เข้าสู่ระบบด้วย Google หรือ นามแฝง + รหัส 6 หลัก · ซิงก์ความก้าวหน้าข้ามเครื่อง · ตารางอันดับแยกหมวด · หมวด English เห็นเฉพาะครู", "0.1.0 รุ่นทดลอง: 5 หมวด (คณิตพื้นฐาน NETSAT A-Level คณิต 1/2 English) ทำต่อเนื่องตามจังหวะตัวเอง จับเวลา ตอบผิดได้ 3 ครั้ง ผิดบวก 30 วินาที ไฟสะสมรายวัน และคลังข้อที่ทำแล้ว"];
 const PEN = 30, LIVES = 3, KEY = "daily-math";
 const $ = s => document.querySelector(s), app = $("#app");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -361,7 +378,7 @@ function redo(id) {
 const dlg = $("#dlg");
 function settings() {
   dlg.innerHTML = `<h3 style="margin-top:0">ตั้งค่า</h3>
-<h3 style="margin:0">บัญชี</h3>${me ? `<p style="margin:4px 0">นามแฝง <b>${esc(S.name || "-")}</b><br><span class="muted">${me.email && !me.email.endsWith("@" + NICK_DOMAIN) ? esc(me.email) : "เข้าด้วยนามแฝงและรหัส"} · ความก้าวหน้าซิงก์ทุกเครื่องอัตโนมัติ</span></p>
+<h3 style="margin:0">บัญชี</h3>${me ? `<p style="margin:4px 0">นามแฝง <b>${esc(S.name || "-")}</b><br><span class="muted">${me.email && me.email.endsWith("@sec.daily-math.app") ? "เข้าด้วย PIN ของ Sir'Earth Class" : me.email && !me.email.endsWith("@" + NICK_DOMAIN) ? esc(me.email) : "เข้าด้วยนามแฝงและรหัส"} · ความก้าวหน้าซิงก์ทุกเครื่องอัตโนมัติ</span></p>
 <div class="row"><button class="btn ghost" id="lo">ออกจากระบบ</button></div>` : `<p class="muted" style="margin:4px 0">ยังไม่ได้เข้าสู่ระบบ</p><div class="row"><button class="btn" id="li">เข้าสู่ระบบ / สมัคร</button></div>`}
 ${isTeacher() ? `<label class="sw"><input type="checkbox" id="en" ${S.eng !== false ? "checked" : ""}> แสดงหมวด English TEC-W (ครูเห็นคนเดียว)</label>` : ""}
 <h3>รหัสสำรองความก้าวหน้า</h3><p class="muted" style="margin:0">ใช้เมื่อไม่ได้เข้าสู่ระบบ เพื่อย้ายความก้าวหน้าไปเครื่องอื่น</p>
