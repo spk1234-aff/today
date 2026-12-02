@@ -47,7 +47,7 @@ ${mulGrid(p, sel, false)}
   draw();
 }
 function mulPractice(maes) {
-  const run = ++mulRun; let ok = 0, tot = 0, stop = null, cur = null; const miss = {};
+  setBack("mul"); const run = ++mulRun; let ok = 0, tot = 0, stop = null, cur = null; const miss = {};
   const next = () => {
     if (run !== mulRun) return;
     const [a, b] = mulQs(maes, 1)[0], ans = a * b; cur = ans;
@@ -117,6 +117,7 @@ async function proctor(room) {
   };
 }
 function examStudent(st, room) {
+  setBack("proctor-" + encodeURIComponent(room));
   const d = mulAll[st.id] || { p: {} }, p = Object.assign({}, d.p || {}), sel = new Set(); let nq = S.mulN || 4;
   const draw = () => {
     app.innerHTML = `<div class="top"><span class="tag">${esc(room)} เลขที่ ${st.no}</span><b style="flex:1">${esc(st.name)}</b><span class="clock">${mulCount(p)}/24</span></div>
