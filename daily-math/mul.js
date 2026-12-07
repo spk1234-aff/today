@@ -38,6 +38,8 @@ async function mulView() {
 <h3>ซ้อมท่อง</h3><p class="muted" style="margin:0">แตะเลือกแม่ที่จะซ้อม (แม่สีทอง = ผ่านแล้ว) ระบบสุ่มถาม ตอบให้ทันใน ${MUL_SEC} วินาทีเหมือนตอนสอบจริง</p>
 ${mulGrid(p, sel, false)}
 <div class="row"><button class="btn" id="go">▶ เริ่มซ้อม (${sel.size} แม่)</button><button class="btn ghost" id="all">เลือกแม่ที่ยังไม่ผ่านทั้งหมด</button><button class="btn ghost" id="clr">ล้าง</button></div>
+<h3>ดูสูตรคูณ</h3><p class="muted" style="margin:0">เปิดดูสูตรคูณทีละแม่เพื่อท่องก่อนซ้อม</p>
+<div class="row"><button class="btn gold" data-go="multab-${MAES.find(m => !p[m]) || 2}">📖 เปิดสูตรคูณ</button></div>
 <div class="tip">วิธีสอบจริง: ไปหาครู ท่องปากเปล่ากี่แม่ก็ได้ ครูจะสุ่มถาม 3–4 ข้อจากแม่ที่ท่อง ต้องตอบถูกภายใน ${MUL_SEC} วินาทีทุกข้อ ถ้าผิดต้องท่องแม่ชุดนั้นใหม่ทั้งหมด</div>`;
     app.querySelectorAll("[data-mae]").forEach(b => b.onclick = () => { const m = +b.dataset.mae; sel.has(m) ? sel.delete(m) : sel.add(m); draw(); });
     $("#all").onclick = () => { sel.clear(); MAES.filter(m => !p[m]).forEach(m => sel.add(m)); draw(); };
@@ -72,6 +74,17 @@ ${ms.length ? `<h3>ข้อที่ควรทบทวน</h3><div class="bo
     $("#again").onclick = () => mulPractice(maes);
   };
   next();
+}
+
+/* ---------- ตารางสูตรคูณสำหรับดู ---------- */
+function mulTable(m) {
+  m = MAES.includes(+m) ? +m : 2; setBack(secId() ? "mul" : "home");
+  app.innerHTML = `<h2 style="margin-top:0">📖 สูตรคูณ แม่ ${m}</h2>
+<div class="mtabs">${MAES.map(x => `<button class="${x === m ? "on" : ""}" data-go="multab-${x}">${x}</button>`).join("")}</div>
+<div class="mtab">${Array.from({ length: 12 }, (_, i) => i + 1).map(b => `<div><span>${m} × ${b}</span><span>=</span><b>${m * b}</b></div>`).join("")}</div>
+<div class="row"><button class="btn ghost" data-go="multab-${m > 2 ? m - 1 : 25}">‹ แม่ ${m > 2 ? m - 1 : 25}</button><button class="btn ghost" data-go="multab-${m < 25 ? m + 1 : 2}">แม่ ${m < 25 ? m + 1 : 2} ›</button>${secId() ? `<button class="btn" id="tp">▶ ซ้อมแม่ ${m}</button>` : ""}</div>`;
+  const on = app.querySelector(".mtabs .on"); if (on) on.scrollIntoView({ block: "nearest", inline: "center" });
+  const tp = $("#tp"); if (tp) tp.onclick = () => mulPractice([m]);
 }
 
 /* ---------- ครู: คุมสอบ ---------- */
