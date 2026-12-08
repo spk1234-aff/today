@@ -51,9 +51,7 @@ async function mulView() {
   const sid = secId();
   if (!sid) { app.innerHTML = `<h2 style="margin-top:0">🔢 ท่องสูตรคูณ</h2><div class="tip">โหมดนี้สำหรับนักเรียนที่เข้าสู่ระบบด้วย <b>เลขประจำตัว + PIN ของ Sir'Earth Class</b></div><div class="row"><button class="btn ghost" data-go="home">กลับหน้าแรก</button></div>`; return; }
   app.innerHTML = `<h2 style="margin-top:0">🔢 ท่องสูตรคูณ แม่ 2–25</h2><p>กำลังโหลด…</p>`;
-  let d = { p: {} }; try { const s = await fb.F.getDoc(fb.F.doc(fb.db, "mul", sid)); if (s.exists()) d = s.data(); } catch (e) {}
-  const p = d.p || {}, n = mulCount(p), sel = new Set(MAES.filter(m => !p[m]).slice(0, 3));
-  const rep = mulReport(sid, p);
+  const run = mulRun; let p = {}, rep = "", sel = null, first = true;
   const draw = () => {
     app.innerHTML = `<h2 style="margin-top:0">🔢 ท่องสูตรคูณ แม่ 2–25</h2>
 ${rep}
@@ -68,7 +66,17 @@ ${mulGrid(p, sel, false)}
     $("#clr").onclick = () => { sel.clear(); draw(); };
     $("#go").onclick = () => { if (!sel.size) return toast("เลือกอย่างน้อย 1 แม่"); mulPractice([...sel]); };
   };
-  draw();
+  /* ฟังข้อมูลสด: ครูบันทึกเมื่อไร หน้านี้เปลี่ยนทันทีโดยไม่ต้องเปิดใหม่ */
+  const apply = d => {
+    const np = d && d.p || {}, was = JSON.stringify(MAES.filter(m => p[m]));
+    if (!first && was === JSON.stringify(MAES.filter(m => np[m]))) return;
+    p = np; rep = mulReport(sid, p);
+    if (first) sel = new Set(MAES.filter(m => !p[m]).slice(0, 3)); else { MAES.forEach(m => p[m] && sel.delete(m)); toast("ครูอัปเดตผลท่องสูตรคูณแล้ว"); }
+    first = false; draw();
+  };
+  const ref = fb.F.doc(fb.db, "mul", sid);
+  const unsub = fb.F.onSnapshot(ref, s => { if (run !== mulRun) return unsub(); apply(s.exists() ? s.data() : null); },
+    () => { if (first && run === mulRun) apply(null); });
 }
 function mulPractice(maes) {
   setBack("mul"); const run = ++mulRun; let ok = 0, tot = 0, stop = null, cur = null; const miss = {};
@@ -153,22 +161,33 @@ async function proctor(room) {
 }
 function examStudent(st, room) {
   setBack("proctor-" + encodeURIComponent(room));
-  const d = mulAll[st.id] || { p: {} }, p = Object.assign({}, d.p || {}), sel = new Set(); let nq = S.mulN || 4, rdate = today();
+  const d = mulAll[st.id] || { p: {} }, p = Object.assign({}, d.p || {}), sel = new Set(); let nq = S.mulN || 4, rdate = today(), undo = false;
   const draw = () => {
     app.innerHTML = `<div class="top"><span class="tag">${esc(room)} เลขที่ ${st.no}</span><b style="flex:1">${esc(st.name)}</b><span class="clock">${mulCount(p)}/24</span></div>
 <p class="muted" style="margin:6px 0">1) ให้นักเรียนท่องปากเปล่า 2) แตะแม่ที่ท่องจบ 3) กดเริ่มถาม — แม่สีทอง = ผ่านแล้ว</p>
-${mulGrid(p, sel, true)}
+${mulGrid(p, sel, !undo)}
+${undo ? `<div class="tip" style="border-color:var(--bad)"><b class="bad">โหมดยกเลิก:</b> แตะแม่สีทองที่บันทึกผิดเพื่อยกเลิกการผ่าน</div>` : ""}
 <div class="row">จำนวนข้อ <div class="seg" style="margin:0;width:160px">${[3, 4].map(k => `<button data-n="${k}" class="${nq === k ? "on" : ""}">${k} ข้อ</button>`).join("")}</div></div>
 <div class="row"><button class="btn gold" id="ask">▶ เริ่มถาม (${sel.size} แม่)</button><button class="btn ghost" data-go="proctor-${encodeURIComponent(room)}">กลับรายชื่อ</button></div>
 <div class="box2"><b>📝 บันทึกผลย้อนหลัง</b> <span class="muted">สำหรับแม่ที่ท่องผ่านแล้วบนกระดาษ — แตะเลือกแม่ด้านบน แล้วบันทึกผ่านโดยไม่ต้องถาม</span>
-<div class="row" style="align-items:center">วันที่ผ่าน <input type="date" id="rd" value="${rdate}" max="${today()}" style="min-height:46px;font-size:22px;padding:2px 10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:inherit"><button class="btn ghost" id="retro">บันทึกผ่านย้อนหลัง (${sel.size} แม่)</button></div></div>`;
+<div class="row" style="align-items:center">วันที่ผ่าน <input type="date" id="rd" value="${rdate}" max="${today()}" style="min-height:46px;font-size:22px;padding:2px 10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:inherit"><button class="btn ghost" id="retro">บันทึกผ่านย้อนหลัง (${sel.size} แม่)</button></div>
+<div class="row"><button class="btn ghost" id="undo" style="${undo ? "" : "border-color:var(--bad);color:var(--bad)"}">${undo ? "เสร็จสิ้นการยกเลิก" : "↩ ยกเลิกแม่ที่บันทึกผิด"}</button></div></div>`;
+    $("#undo").onclick = () => { undo = !undo; sel.clear(); draw(); };
     $("#rd").onchange = e => { rdate = /^\d{4}-\d\d-\d\d$/.test(e.target.value) && e.target.value <= today() ? e.target.value : today(); };
-    $("#retro").onclick = () => { if (!sel.size) return toast("แตะเลือกแม่ที่ผ่านบนกระดาษก่อน");
+    $("#retro").onclick = () => { if (undo) return toast("กดเสร็จสิ้นการยกเลิกก่อน"); if (!sel.size) return toast("แตะเลือกแม่ที่ผ่านบนกระดาษก่อน");
       const ms = [...sel].sort((x, y) => x - y);
       if (confirm(`บันทึกย้อนหลังให้ ${st.name}\nผ่านแม่ ${ms.join(", ")} (${thDate(rdate)}) โดยไม่ถามคำถาม?`)) result(true, "", rdate); };
-    app.querySelectorAll("[data-mae]").forEach(b => b.onclick = () => { const m = +b.dataset.mae; sel.has(m) ? sel.delete(m) : sel.add(m); draw(); });
+    app.querySelectorAll("[data-mae]").forEach(b => b.onclick = async () => { const m = +b.dataset.mae;
+      if (undo) { if (!p[m]) return toast("แม่นี้ยังไม่ได้บันทึกผ่าน");
+        const was = mulCount(p) >= 24; if (!confirm(`ยกเลิกการผ่านแม่ ${m} ของ ${st.name}?`)) return;
+        const old = p[m]; delete p[m];
+        try { await fb.F.setDoc(fb.F.doc(fb.db, "mul", st.id), { p, name: st.name, room, t: Date.now() }); mulAll[st.id] = { p: Object.assign({}, p) };
+          toast(was ? `ยกเลิกแม่ ${m} แล้ว · คะแนนที่ส่งเข้า Sir'Earth Class ไปแล้วต้องแก้เองในสมุดคะแนน` : `ยกเลิกแม่ ${m} แล้ว`); }
+        catch (e) { p[m] = old; toast("ยกเลิกไม่สำเร็จ: " + (e.message || e.code)); }
+        return draw(); }
+      sel.has(m) ? sel.delete(m) : sel.add(m); draw(); });
     app.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { nq = +b.dataset.n; S.mulN = nq; save(); draw(); });
-    $("#ask").onclick = () => { if (!sel.size) return toast("แตะเลือกแม่ที่นักเรียนท่องก่อน"); ask(); };
+    $("#ask").onclick = () => { if (undo) return toast("กดเสร็จสิ้นการยกเลิกก่อน"); if (!sel.size) return toast("แตะเลือกแม่ที่นักเรียนท่องก่อน"); ask(); };
   };
   const ask = () => {
     const run = ++mulRun, qs = mulQs([...sel], nq); let i = 0, stop = null;
