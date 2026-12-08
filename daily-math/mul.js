@@ -164,8 +164,9 @@ function examStudent(st, room) {
   const d = mulAll[st.id] || { p: {} }, p = Object.assign({}, d.p || {}), sel = new Set(); let nq = S.mulN || 4, rdate = today(), undo = false;
   const draw = () => {
     app.innerHTML = `<div class="top"><span class="tag">${esc(room)} เลขที่ ${st.no}</span><b style="flex:1">${esc(st.name)}</b><span class="clock">${mulCount(p)}/24</span></div>
-<p class="muted" style="margin:6px 0">1) ให้นักเรียนท่องปากเปล่า 2) แตะแม่ที่ท่องจบ 3) กดเริ่มถาม — แม่สีทอง = ผ่านแล้ว</p>
+<p class="muted" style="margin:6px 0">1) แตะแม่ที่นักเรียนจะท่อง สูตรคูณแม่นั้นจะขึ้นให้ครูดูตาม 2) ฟังนักเรียนท่องปากเปล่า 3) กดเริ่มถาม — แม่สีทอง = ผ่านแล้ว</p>
 ${mulGrid(p, sel, !undo)}
+${!undo && sel.size ? `<div class="mkeys">${[...sel].reverse().map(m => `<div class="mkey"><b>แม่ ${m}</b><div>${Array.from({ length: 12 }, (_, i) => `<span>${m}×${i + 1}=<b>${m * (i + 1)}</b></span>`).join("")}</div></div>`).join("")}</div>` : ""}
 ${undo ? `<div class="tip" style="border-color:var(--bad)"><b class="bad">โหมดยกเลิก:</b> แตะแม่สีทองที่บันทึกผิดเพื่อยกเลิกการผ่าน</div>` : ""}
 <div class="row">จำนวนข้อ <div class="seg" style="margin:0;width:160px">${[3, 4].map(k => `<button data-n="${k}" class="${nq === k ? "on" : ""}">${k} ข้อ</button>`).join("")}</div></div>
 <div class="row"><button class="btn gold" id="ask">▶ เริ่มถาม (${sel.size} แม่)</button><button class="btn ghost" data-go="proctor-${encodeURIComponent(room)}">กลับรายชื่อ</button></div>
