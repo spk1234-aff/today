@@ -153,13 +153,19 @@ async function proctor(room) {
 }
 function examStudent(st, room) {
   setBack("proctor-" + encodeURIComponent(room));
-  const d = mulAll[st.id] || { p: {} }, p = Object.assign({}, d.p || {}), sel = new Set(); let nq = S.mulN || 4;
+  const d = mulAll[st.id] || { p: {} }, p = Object.assign({}, d.p || {}), sel = new Set(); let nq = S.mulN || 4, rdate = today();
   const draw = () => {
     app.innerHTML = `<div class="top"><span class="tag">${esc(room)} เลขที่ ${st.no}</span><b style="flex:1">${esc(st.name)}</b><span class="clock">${mulCount(p)}/24</span></div>
 <p class="muted" style="margin:6px 0">1) ให้นักเรียนท่องปากเปล่า 2) แตะแม่ที่ท่องจบ 3) กดเริ่มถาม — แม่สีทอง = ผ่านแล้ว</p>
 ${mulGrid(p, sel, true)}
 <div class="row">จำนวนข้อ <div class="seg" style="margin:0;width:160px">${[3, 4].map(k => `<button data-n="${k}" class="${nq === k ? "on" : ""}">${k} ข้อ</button>`).join("")}</div></div>
-<div class="row"><button class="btn gold" id="ask">▶ เริ่มถาม (${sel.size} แม่)</button><button class="btn ghost" data-go="proctor-${encodeURIComponent(room)}">กลับรายชื่อ</button></div>`;
+<div class="row"><button class="btn gold" id="ask">▶ เริ่มถาม (${sel.size} แม่)</button><button class="btn ghost" data-go="proctor-${encodeURIComponent(room)}">กลับรายชื่อ</button></div>
+<div class="box2"><b>📝 บันทึกผลย้อนหลัง</b> <span class="muted">สำหรับแม่ที่ท่องผ่านแล้วบนกระดาษ — แตะเลือกแม่ด้านบน แล้วบันทึกผ่านโดยไม่ต้องถาม</span>
+<div class="row" style="align-items:center">วันที่ผ่าน <input type="date" id="rd" value="${rdate}" max="${today()}" style="min-height:46px;font-size:22px;padding:2px 10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:inherit"><button class="btn ghost" id="retro">บันทึกผ่านย้อนหลัง (${sel.size} แม่)</button></div></div>`;
+    $("#rd").onchange = e => { rdate = /^\d{4}-\d\d-\d\d$/.test(e.target.value) && e.target.value <= today() ? e.target.value : today(); };
+    $("#retro").onclick = () => { if (!sel.size) return toast("แตะเลือกแม่ที่ผ่านบนกระดาษก่อน");
+      const ms = [...sel].sort((x, y) => x - y);
+      if (confirm(`บันทึกย้อนหลังให้ ${st.name}\nผ่านแม่ ${ms.join(", ")} (${thDate(rdate)}) โดยไม่ถามคำถาม?`)) result(true, "", rdate); };
     app.querySelectorAll("[data-mae]").forEach(b => b.onclick = () => { const m = +b.dataset.mae; sel.has(m) ? sel.delete(m) : sel.add(m); draw(); });
     app.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { nq = +b.dataset.n; S.mulN = nq; save(); draw(); });
     $("#ask").onclick = () => { if (!sel.size) return toast("แตะเลือกแม่ที่นักเรียนท่องก่อน"); ask(); };
@@ -179,21 +185,21 @@ ${mulGrid(p, sel, true)}
     };
     show();
   };
-  const result = async (pass, wrong) => {
+  const result = async (pass, wrong, retro) => {
     const ms = [...sel].sort((x, y) => x - y);
     if (!pass) {
       app.innerHTML = `<div class="res bad"><h3>✗ ยังไม่ผ่าน</h3><div>ข้อที่พลาด: <b>${wrong}</b> (ตอบผิดหรือไม่ทัน ${MUL_SEC} วินาที)</div><div>ต้องท่องแม่ <b>${ms.join(", ")}</b> ใหม่ทั้งหมด แล้วตอบคำถามชุดใหม่</div></div>
 <div class="row"><button class="btn" id="re">ท่องใหม่แล้ว ถามชุดใหม่</button><button class="btn ghost" id="bk">เลือกแม่ใหม่</button></div>`;
       $("#re").onclick = ask; $("#bk").onclick = draw; return;
     }
-    const today0 = today(); ms.forEach(m => p[m] = today0); sel.clear();
+    const today0 = retro || today(); ms.forEach(m => p[m] = today0); sel.clear();
     const n = mulCount(p); let msg = "";
     try { await fb.F.setDoc(fb.F.doc(fb.db, "mul", st.id), { p, name: st.name, room, t: Date.now() }); mulAll[st.id] = { p };
       if (n >= 24 && roster.item) { const res = await secCall("dmMulScore", [[st.id]]); roster.scores[st.id] = roster.item.full || "5"; msg = `ส่งคะแนน ${esc(roster.item.full || "5")} เข้า Sir'Earth Class แล้ว ✓`; }
       else if (n >= 24) msg = `<b class="bad">ผ่านครบแล้ว แต่ยังไม่มีรายการคะแนน "ท่องสูตรคูณ" ใน Sir'Earth Class</b>`;
     } catch (e) { msg = `<b class="bad">บันทึกไม่สำเร็จ: ${esc(e.message || e.code)}</b> ลองกดผ่านอีกครั้ง`; ms.forEach(m => delete p[m]); }
-    app.innerHTML = `<div class="res ok"><h3>✓ ผ่าน แม่ ${ms.join(", ")}</h3><div>${esc(st.name)} ผ่านแล้ว <b>${n}/24</b> แม่${n >= 24 ? " · 🎉 ครบทุกแม่" : ""}</div>${msg ? `<div>${msg}</div>` : ""}</div>
-<div class="row"><button class="btn" id="more">ท่องแม่อื่นต่อ</button><button class="btn ghost" data-go="proctor-${encodeURIComponent(room)}">คนถัดไป</button></div>`;
+    app.innerHTML = `<div class="res ok"><h3>✓ ${retro ? "บันทึกย้อนหลังแล้ว" : "ผ่าน"} แม่ ${ms.join(", ")}</h3><div>${esc(st.name)} ผ่านแล้ว <b>${n}/24</b> แม่${n >= 24 ? " · 🎉 ครบทุกแม่" : ""}</div>${msg ? `<div>${msg}</div>` : ""}</div>
+<div class="row"><button class="btn" id="more">${retro ? "บันทึกแม่อื่นต่อ" : "ท่องแม่อื่นต่อ"}</button><button class="btn ghost" data-go="proctor-${encodeURIComponent(room)}">คนถัดไป</button></div>`;
     $("#more").onclick = draw;
   };
   draw();
