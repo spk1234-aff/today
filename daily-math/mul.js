@@ -26,15 +26,37 @@ function bar3(el, ms, done) {
 }
 
 /* ---------- นักเรียน ---------- */
+/* รายงานความคืบหน้า: วงแหวน n/24 ระดับ เหรียญ และแจ้งแม่ที่ครูเพิ่งบันทึกผ่าน */
+const MUL_MS = [[6, "🥉", "ทองแดง"], [12, "🥈", "เงิน"], [18, "🥇", "ทอง"], [24, "👑", "ราชาสูตรคูณ"]];
+const thDate = d => { const [y, m, dd] = d.split("-").map(Number); return `${dd} ${"ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย. ต.ค. พ.ย. ธ.ค.".split(" ")[m - 1]} ${y + 543}`; };
+function mulReport(sid, p) {
+  const done = MAES.filter(m => p[m]), n = done.length, left = 24 - n, key = "daily-math-mulseen-" + sid;
+  let seen = null; try { seen = JSON.parse(localStorage.getItem(key)); } catch (e) {}
+  const fresh = Array.isArray(seen) ? done.filter(m => !seen.includes(m)) : [];
+  try { localStorage.setItem(key, JSON.stringify(done)); } catch (e) {}
+  const got = MUL_MS.filter(x => n >= x[0]).pop(), nx = MUL_MS.find(x => n < x[0]);
+  const rank = n >= 24 ? "👑 ราชาสูตรคูณ" : got ? `${got[1]} ระดับ${got[2]}` : n ? "🌱 นักท่องฝึกหัด" : "🚀 พร้อมเริ่มแล้ว";
+  const dates = [...new Set(done.map(m => p[m]).filter(d => /^\d{4}-\d\d-\d\d$/.test(d)))].sort(), last = dates[dates.length - 1];
+  const msg = n >= 24 ? "ท่องผ่านครบทุกแม่ ได้คะแนนเต็ม 5 คะแนนแล้ว 🎉"
+    : !n ? "ยังไม่มีแม่ที่ผ่าน เริ่มจากแม่ที่ถนัดก่อน แล้วไปท่องให้ครูฟังได้เลย"
+    : `เหลืออีก <b>${left}</b> แม่ <span class="nw">ได้ 5 คะแนนเต็ม</span>${nx && nx[0] < 24 ? `<br><span class="nw">อีก <b>${nx[0] - n}</b> แม่ได้เหรียญ${nx[2]} ${nx[1]}</span>` : left <= 3 ? `<br><span class="nw">ใกล้ถึงแล้ว สู้อีกนิด!</span>` : ""}`;
+  return `${fresh.length ? `<div class="mnew">🎉 ครูบันทึกให้แล้ว <span class="nw">ผ่านเพิ่ม <b>${fresh.length}</b> แม่</span> <span class="nw">(แม่ <b>${fresh.join(", ")}</b>)</span> <span class="nw">เก่งมาก!</span></div>` : ""}
+<div class="mrep"><div class="ring" style="--f:${n / 24 * 360}deg"><div><b>${n}</b><small>จาก 24</small></div></div>
+<div class="mi"><div class="rank">${rank}</div><div>${msg}</div>
+${last ? `<div class="muted">ผ่านล่าสุด แม่ ${done.filter(m => p[m] === last).join(", ")}<br><span class="nw">${thDate(last)}</span> · <span class="nw">มาท่องแล้ว ${dates.length} วัน</span></div>` : ""}</div></div>
+<div class="mbadges">${MUL_MS.map(x => `<div class="${n >= x[0] ? "on" : ""}"><span>${x[1]}</span><b>${x[0]} แม่</b><small>${n >= x[0] ? "ได้แล้ว ✓" : `อีก ${x[0] - n} แม่`}</small></div>`).join("")}</div>
+${n < 24 ? `<p class="muted" style="margin:4px 0 0">ต้องผ่านครบ 24 แม่จึงได้ 5 คะแนน (ไม่ครบติด ร)</p>` : ""}`;
+}
 async function mulView() {
   const sid = secId();
   if (!sid) { app.innerHTML = `<h2 style="margin-top:0">🔢 ท่องสูตรคูณ</h2><div class="tip">โหมดนี้สำหรับนักเรียนที่เข้าสู่ระบบด้วย <b>เลขประจำตัว + PIN ของ Sir'Earth Class</b></div><div class="row"><button class="btn ghost" data-go="home">กลับหน้าแรก</button></div>`; return; }
   app.innerHTML = `<h2 style="margin-top:0">🔢 ท่องสูตรคูณ แม่ 2–25</h2><p>กำลังโหลด…</p>`;
   let d = { p: {} }; try { const s = await fb.F.getDoc(fb.F.doc(fb.db, "mul", sid)); if (s.exists()) d = s.data(); } catch (e) {}
   const p = d.p || {}, n = mulCount(p), sel = new Set(MAES.filter(m => !p[m]).slice(0, 3));
+  const rep = mulReport(sid, p);
   const draw = () => {
     app.innerHTML = `<h2 style="margin-top:0">🔢 ท่องสูตรคูณ แม่ 2–25</h2>
-<div class="box2"><b style="font-size:30px">${n}/24</b> แม่ที่ท่องผ่านต่อหน้าครู${n >= 24 ? " · 🎉 ครบแล้ว ได้คะแนนเต็ม" : " · ต้องผ่านครบ 24 แม่จึงได้ 5 คะแนน (ไม่ครบติด ร)"}<span class="bar"><i style="width:${n / 24 * 100}%;background:var(--gold)"></i></span></div>
+${rep}
 <h3>ซ้อมท่อง</h3><p class="muted" style="margin:0">แตะเลือกแม่ที่จะซ้อม (แม่สีทอง = ผ่านแล้ว) ระบบสุ่มถาม ตอบให้ทันใน ${MUL_SEC} วินาทีเหมือนตอนสอบจริง</p>
 ${mulGrid(p, sel, false)}
 <div class="row"><button class="btn" id="go">▶ เริ่มซ้อม (${sel.size} แม่)</button><button class="btn ghost" id="all">เลือกแม่ที่ยังไม่ผ่านทั้งหมด</button><button class="btn ghost" id="clr">ล้าง</button></div>

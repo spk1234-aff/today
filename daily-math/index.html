@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-ver" content="0.4.2">
+<meta name="app-ver" content="0.4.3">
 <meta name="theme-color" content="#173a8a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -110,6 +110,20 @@ main{max-width:760px;margin:0 auto;padding:18px max(4vw,14px) 60px}
 .mtab div{display:flex;justify-content:center;gap:10px;align-items:center;white-space:nowrap;background:var(--paper);border-radius:12px;padding:6px 16px;font-size:30px;font-variant-numeric:tabular-nums}
 .mtab b{color:var(--acc);min-width:3ch}
 @media(max-width:600px){.mtab{gap:8px}.mtab div{font-size:25px;padding:6px 6px;gap:6px}}
+.mrep{display:flex;gap:16px;align-items:center;background:linear-gradient(160deg,#173a8a,#0f2a68);color:#fff;border-radius:18px;border-bottom:4px solid var(--gold);padding:14px 16px;margin:10px 0}
+.mrep .muted{color:#c9d5f2}.mrep .mi{flex:1;min-width:0}.mrep .rank{font-size:28px;font-weight:700;color:var(--hi)}
+.ring{flex:0 0 auto;width:118px;height:118px;border-radius:50%;background:conic-gradient(var(--hi) var(--f),rgba(255,255,255,.18) 0);display:grid;place-items:center;animation:mpop .7s ease-out}
+.ring>div{width:92px;height:92px;border-radius:50%;background:#12307a;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.ring b{font-size:46px}.ring small{font-size:16px;color:#c9d5f2}
+.mbadges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.mbadges div{display:flex;flex-direction:column;align-items:center;border:2px dashed var(--line);border-radius:14px;padding:6px 2px;line-height:1.15;text-align:center}
+.mbadges span{font-size:34px;filter:grayscale(1);opacity:.35}.mbadges small{color:var(--soft);font-size:16px}
+.mbadges div.on{border:2px solid var(--gold);background:color-mix(in srgb,var(--gold) 16%,var(--bg))}.mbadges div.on span{filter:none;opacity:1}
+.nw{white-space:nowrap}.mrep .mi{line-height:1.25}.mrep .mi .muted{margin-top:4px;font-size:.9em}
+.mnew{background:var(--gold);color:#13213f;border-radius:14px;padding:10px 14px;margin:10px 0;font-size:24px;animation:mpop .6s ease-out}
+@keyframes mpop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+@media(max-width:600px){.mrep{gap:12px;padding:12px}.ring{width:96px;height:96px}.ring>div{width:74px;height:74px}.ring b{font-size:36px}.mrep .rank{font-size:24px}.mrep .mi{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.ring,.mnew{animation:none}}
 .box2{background:var(--paper);border-radius:14px;padding:12px 16px;margin:10px 0}
 @media(max-width:600px){.mgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.mq.big{font-size:72px}}
 dialog{border:0;border-radius:16px;max-width:520px;width:92vw;background:var(--bg);color:var(--ink);padding:18px}
@@ -263,7 +277,7 @@ async function board(k) {
 </script>
 <script>
 const APP_VERSION = document.querySelector('meta[name="app-ver"]').content;
-const CHANGELOG = ["0.4.2 หน้าท่องสูตรคูณมีปุ่ม 📖 เปิดสูตรคูณ ดูได้ทีละแม่ (แม่ 2–25 คูณ 1–12) แล้วกดซ้อมแม่นั้นต่อได้ทันที", "0.4.1 เพิ่มปุ่มย้อนกลับ ‹ บนแถบหัวทุกหน้า และปุ่มกลับในหน้าทำโจทย์", "0.4.0 โหมดท่องสูตรคูณ แม่ 2–25 (ค32102): นักเรียนซ้อมตอบใน 3 วินาที · ครูคุมสอบบนเครื่องครู ผ่านครบ 24 แม่ส่งคะแนนเข้า Sir'Earth Class อัตโนมัติ", "0.3.0 เข้าสู่ระบบด้วยเลขประจำตัว + PIN ของ Sir'Earth Class ได้", "0.2.0 ธีมขาว น้ำเงิน ทอง · เข้าสู่ระบบด้วย Google หรือ นามแฝง + รหัส 6 หลัก · ซิงก์ความก้าวหน้าข้ามเครื่อง · ตารางอันดับแยกหมวด · หมวด English เห็นเฉพาะครู", "0.1.0 รุ่นทดลอง: 5 หมวด (คณิตพื้นฐาน NETSAT A-Level คณิต 1/2 English) ทำต่อเนื่องตามจังหวะตัวเอง จับเวลา ตอบผิดได้ 3 ครั้ง ผิดบวก 30 วินาที ไฟสะสมรายวัน และคลังข้อที่ทำแล้ว"];
+const CHANGELOG = ["0.4.3 รายงานความคืบหน้าท่องสูตรคูณแบบใหม่: วงแหวนจำนวนแม่ที่ผ่าน ระดับและเหรียญ 6/12/18/24 แม่ และแจ้งเตือนเมื่อครูบันทึกแม่ที่ผ่านเพิ่ม", "0.4.2 หน้าท่องสูตรคูณมีปุ่ม 📖 เปิดสูตรคูณ ดูได้ทีละแม่ (แม่ 2–25 คูณ 1–12) แล้วกดซ้อมแม่นั้นต่อได้ทันที", "0.4.1 เพิ่มปุ่มย้อนกลับ ‹ บนแถบหัวทุกหน้า และปุ่มกลับในหน้าทำโจทย์", "0.4.0 โหมดท่องสูตรคูณ แม่ 2–25 (ค32102): นักเรียนซ้อมตอบใน 3 วินาที · ครูคุมสอบบนเครื่องครู ผ่านครบ 24 แม่ส่งคะแนนเข้า Sir'Earth Class อัตโนมัติ", "0.3.0 เข้าสู่ระบบด้วยเลขประจำตัว + PIN ของ Sir'Earth Class ได้", "0.2.0 ธีมขาว น้ำเงิน ทอง · เข้าสู่ระบบด้วย Google หรือ นามแฝง + รหัส 6 หลัก · ซิงก์ความก้าวหน้าข้ามเครื่อง · ตารางอันดับแยกหมวด · หมวด English เห็นเฉพาะครู", "0.1.0 รุ่นทดลอง: 5 หมวด (คณิตพื้นฐาน NETSAT A-Level คณิต 1/2 English) ทำต่อเนื่องตามจังหวะตัวเอง จับเวลา ตอบผิดได้ 3 ครั้ง ผิดบวก 30 วินาที ไฟสะสมรายวัน และคลังข้อที่ทำแล้ว"];
 const PEN = 30, LIVES = 3, KEY = "daily-math";
 const $ = s => document.querySelector(s), app = $("#app");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
