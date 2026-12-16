@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="app-ver" content="2026-11-29e">
+<meta name="app-ver" content="2026-12-16a">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3a2a78">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -158,6 +158,39 @@ label.f input,label.f select,label.f textarea{color:var(--text);font-size:23px;b
   main{padding-left:10px;padding-right:10px}
   .item .time{width:54px}
 }
+
+/* ===== ชุดหน้าตา 2026-12: การ์ดนูน เงาล่าง ตัวเลขเด่น (ชุดเดียวกับปลูกเงิน) ===== */
+:root{--edge:color-mix(in srgb,var(--ink) 16%,#fff);--tint:color-mix(in srgb,var(--ink) 9%,#fff)}
+body{background:linear-gradient(180deg,var(--tint) 0,var(--paper) 260px) no-repeat,var(--paper);background-attachment:scroll}
+header{background:linear-gradient(135deg,color-mix(in srgb,var(--ink) 86%,#fff),var(--ink2));box-shadow:0 3px 0 var(--ink2);border-radius:0 0 22px 22px;padding-bottom:10px}
+.iconbtn{box-shadow:0 2px 0 rgba(0,0,0,.2);transition:transform .08s}
+.btn{border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 0 var(--edge);padding:6px 16px;transition:transform .08s}
+.btn.primary{box-shadow:0 3px 0 var(--ink2)}
+.btn.green,.btn.orange,.btn.red{box-shadow:0 3px 0 rgba(0,0,0,.22)}
+.btn.ghost{box-shadow:none}
+.btn.sm{padding:1px 12px}
+.chip{border:1px solid var(--line);box-shadow:0 2px 0 var(--edge);transition:transform .08s}
+.chip.on{box-shadow:0 2px 0 var(--ink2)}
+.editbtn,.navbtn{border:1px solid var(--line);box-shadow:0 2px 0 var(--edge);transition:transform .08s}
+.btn:active,.iconbtn:active,.chip:active,.editbtn:active,.navbtn:active{transform:translateY(2px);box-shadow:none}
+.sum{border:1px solid var(--line);border-radius:20px;box-shadow:0 3px 0 var(--edge);padding:10px 16px 8px;background:linear-gradient(180deg,#fff 40%,var(--tint))}
+.empty{border-radius:22px}
+h2{color:var(--text);font-size:25px}
+label.f input,label.f select,label.f textarea{border:1px solid var(--line);border-radius:14px;box-shadow:inset 0 2px 0 var(--tint)}
+@media (min-width:601px){dialog{border-radius:26px}}
+.fab{box-shadow:0 4px 0 var(--ink2),0 14px 24px -10px rgba(0,0,0,.45)}
+header .tabs{margin-top:8px;gap:6px}
+header .tabs button{border-radius:999px;padding:1px 16px 2px;flex:none}
+header .tabs button.on{background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+@media (max-width:520px){.iconbtn{width:38px;height:38px}header .tabs button{padding:1px 12px 2px}}
+
+.item{background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:6px;padding:8px 10px 8px 6px;box-shadow:0 2px 0 var(--edge)}
+.progress{height:10px}
+.quick input{border:1px solid var(--line);border-radius:16px;box-shadow:inset 0 2px 0 var(--tint)}
+.wday,.ttwrap,.pabox,.review{border-width:1px;border-radius:20px;box-shadow:0 3px 0 var(--edge)}
+.std,.steps div,.wkph,.ext{border-width:1px;border-radius:16px;box-shadow:0 2px 0 var(--edge)}
+.stdpick button{border-width:1px;box-shadow:0 2px 0 var(--edge)}
+.stdpick button.on{box-shadow:0 2px 0 var(--ink2)}
 </style>
 </head>
 <body>
