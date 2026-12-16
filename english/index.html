@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-ver" content="1.2.0">
+<meta name="app-ver" content="1.2.1">
 <meta name="theme-color" content="#1d3f8f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -84,6 +84,25 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 footer{text-align:center;color:var(--soft);font-size:17px;padding:20px 10px 30px;border-top:1px solid var(--line)}
 @media(max-width:600px){.hero h2{font-size:32px}.stat b{font-size:28px}header h1 small{display:none}}
 @media(prefers-reduced-motion:no-preference){.pin{transition:transform .6s ease}}
+
+/* ===== ชุดหน้าตา 2026-12: การ์ดนูน เงาล่าง (ชุดเดียวกับปลูกเงิน) ===== */
+:root{--edge:light-dark(#cfd9ee,#0a0f1d);--deep:light-dark(#122a66,#5f86e6)}
+.hb{border-radius:12px;box-shadow:0 2px 0 rgba(0,0,0,.25);transition:transform .08s}
+.hero{border-radius:0 0 26px 26px;box-shadow:0 4px 0 #122a66}
+.stat,.box,.card{border:1px solid var(--line);border-radius:20px;box-shadow:0 3px 0 var(--edge)}
+.unit{background:var(--bg);border:1px solid var(--line);border-radius:20px;box-shadow:0 3px 0 var(--edge);padding:10px 12px;margin:12px 0}
+.ls{border-radius:16px}.ls .n{box-shadow:0 2px 0 var(--edge)}
+.btn{border-radius:14px;box-shadow:0 3px 0 var(--deep);transition:transform .08s}
+.btn.ghost{background:var(--bg);border-width:1.5px;box-shadow:0 3px 0 var(--edge)}
+.hero .btn{box-shadow:0 3px 0 rgba(0,0,0,.3)}.hero .btn.ghost{background:transparent;box-shadow:none}
+.opt{border:1.5px solid var(--line);border-radius:14px;box-shadow:0 2px 0 var(--edge);transition:transform .08s}
+.tabs{padding-bottom:6px}
+.tabs button{border:1.5px solid var(--line);box-shadow:0 2px 0 var(--edge);transition:transform .08s}
+.tabs button.on{box-shadow:0 2px 0 var(--deep)}
+.say{box-shadow:0 2px 0 #c79a12;transition:transform .08s}
+.btn:active,.hb:active,.opt:active,.tabs button:active,.say:active{transform:translateY(2px);box-shadow:none}
+.q input[type=text],textarea{border-width:1.5px;border-radius:14px}
+dialog{border-radius:24px}
 </style>
 </head>
 <body>
@@ -98,7 +117,7 @@ footer{text-align:center;color:var(--soft);font-size:17px;padding:20px 10px 30px
 <script>
 {
 const APP_VERSION=document.querySelector('meta[name="app-ver"]').content;
-const CHANGELOG=["1.2.0 — เพิ่มหน่วยที่ 3 อนาคตและแผนงาน (will, be going to, นัดหมาย, การชวน, อ่านประกาศ)","1.1.0 — เพิ่มหน่วยที่ 2 (Past Simple), ติดตั้งเป็นแอปบน iPad/มือถือได้, ซิงก์ข้ามเครื่อง, อัดเสียงฝึกพูด, สำรองลง Google Drive","1.0.0 — เปิดใช้งาน: หน่วยที่ 1 (6 บทเรียน + แบบทดสอบทบทวน), บัตรคำศัพท์, ฝึกฟัง/พูดตาม, งานเขียนส่งให้ Claude ตรวจ"];
+const CHANGELOG=["1.2.1 — ปรับหน้าตาใหม่: การ์ดและปุ่มนูนมีเงาล่าง มุมมนขึ้น","1.2.0 — เพิ่มหน่วยที่ 3 อนาคตและแผนงาน (will, be going to, นัดหมาย, การชวน, อ่านประกาศ)","1.1.0 — เพิ่มหน่วยที่ 2 (Past Simple), ติดตั้งเป็นแอปบน iPad/มือถือได้, ซิงก์ข้ามเครื่อง, อัดเสียงฝึกพูด, สำรองลง Google Drive","1.0.0 — เปิดใช้งาน: หน่วยที่ 1 (6 บทเรียน + แบบทดสอบทบทวน), บัตรคำศัพท์, ฝึกฟัง/พูดตาม, งานเขียนส่งให้ Claude ตรวจ"];
 const PLAN=[
 ["หน่วยที่ 2 · A1→A2","Past Simple: เล่าเรื่องที่ผ่านมา (was/were, กริยาช่องที่ 2)"],
 ["หน่วยที่ 3 · A2","อนาคตและแผนงาน (will, be going to) และการนัดหมาย"],
@@ -486,12 +505,12 @@ const dueList=()=>Object.keys(S.cards).filter(w=>S.cards[w].due<=today());
 const lessons=()=>UNITS.flatMap(u=>u.lessons);
 const findL=id=>lessons().find(l=>l.id===id);
 function road(){const all=lessons().length,dn=lessons().filter(l=>S.done[l.id]).length;const planned=PLAN.length+UNITS.length;const frac=Math.min(1,(dn/all)*(UNITS.length/planned));const x=40+frac*620;
-return `<svg class="road" viewBox="0 0 700 150" role="img" aria-label="เส้นทาง A1 ถึง B2">
+return `<svg class="road" viewBox="0 0 700 184" role="img" aria-label="เส้นทาง A1 ถึง B2">
 <path d="M40 110 C180 110 200 40 350 60 S540 120 660 50" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="16" stroke-linecap="round"/>
 <path d="M40 110 C180 110 200 40 350 60 S540 120 660 50" fill="none" stroke="#ffd23f" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/>
 ${[["A1",40,110],["A2",230,70],["B1",450,90],["B2",660,50]].map(([t,cx,cy])=>`<circle cx="${cx}" cy="${cy}" r="17" fill="#fff"/><text x="${cx}" y="${cy+7}" text-anchor="middle" font-size="22" font-weight="700" fill="#1d3f8f" font-family="TH Sarabun New">${t}</text>`).join("")}
 <path d="M660 33 v-28 l26 9 -26 9" fill="#d9472f"/>
-<g class="pin" style="transform:translateX(${x-40}px)"><circle cx="40" cy="140" r="7" fill="#ffd23f"/><text x="40" y="132" text-anchor="middle" font-size="18" fill="#fff" font-family="TH Sarabun New">คุณอยู่ที่นี่</text></g></svg>`}
+<g class="pin" style="transform:translateX(${x-40}px)"><circle cx="40" cy="150" r="7" fill="#ffd23f"/><text x="40" y="176" text-anchor="middle" font-size="18" fill="#fff" font-family="TH Sarabun New">คุณอยู่ที่นี่</text></g></svg>`}
 function home(){mark();const ls=lessons();const nxt=ls.find(l=>!S.done[l.id])||ls[ls.length-1];const dn=ls.filter(l=>S.done[l.id]).length;
 $("#app").innerHTML=`<section class="hero"><h2>วันนี้เรียนต่อบทที่ ${nxt.id}</h2><p>${esc(nxt.title)} — ${esc(nxt.th)}</p>${road()}
 <div class="row"><button class="btn" style="background:#ffd23f;border-color:#ffd23f;color:#14213d" data-go="lesson-${nxt.id}">เริ่มเรียน ▸</button><button class="btn ghost" style="color:#fff;border-color:#fff" data-go="vocab">ทบทวนคำศัพท์ (${dueList().length})</button></div></section>
